@@ -104,8 +104,8 @@ export default function Dashboard() {
   }, [rows]);
 
   async function ubahProgres(id: string, status: Status) {
-    if (!oleh.trim()) return tampilkanPesan('Pilih nama pengubah dulu di bagian atas halaman.');
-    setMsg('Menyimpan…');
+    if (!oleh.trim()) return tampilkanPesan('Pilih nama pengubah terlebih dahulu di bagian atas halaman.');
+    const lama = rows?.find((x) => x.id === id)?.status;
     const r = await fetch('/api/decisions', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -113,8 +113,20 @@ export default function Dashboard() {
     });
     const j = await r.json();
     if (!r.ok) return tampilkanPesan(j.error);
-    sukses('Progres diperbarui.');
-    muat();
+    await muat();
+    if (lama && lama !== status) {
+      tampilkanToast(`Progres diubah ke ${LBL[status]}.`, {
+        label: 'Batalkan',
+        onClick: async () => {
+          await fetch('/api/decisions', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, status: lama, oleh }),
+          });
+          muat();
+        },
+      });
+    }
   }
 
   async function tandaiBaca(id: string) {
@@ -131,7 +143,14 @@ export default function Dashboard() {
   }
 
   if (err) return <p className="rounded-2xl bg-red-50 p-4 text-red-700">Gagal memuat data: {err}</p>;
-  if (!rows) return <p className="rounded-2xl bg-white p-4 text-stone-600 shadow-sm">Memuat data…</p>;
+  if (!rows)
+    return (
+      <div className="space-y-4">
+        {[0, 1, 2].map((k) => (
+          <div key={k} className="h-28 animate-pulse rounded-2xl bg-white ring-1 ring-stone-200" />
+        ))}
+      </div>
+    );
 
   const tglDasar = (d: Decision) => (dasar === 'rapat' ? tanggalRapat(d) : d.created_at.slice(0, 10));
   const dipilih = rows.filter(
