@@ -91,7 +91,7 @@ export function StatusEdit({ value, onChange }: { value: Status; onChange: (s: S
             setBuka(false);
           }}
         />
-        <button onClick={() => setBuka(false)} className="text-xs text-stone-500 underline">
+        <button onClick={() => setBuka(false)} className="text-xs text-stone-600 underline">
           Batal
         </button>
       </div>
@@ -105,7 +105,7 @@ export function StatusEdit({ value, onChange }: { value: Status; onChange: (s: S
         onClick={() => setBuka(true)}
         title="Ubah progres"
         aria-label="Ubah progres"
-        className="grid h-7 w-7 place-items-center rounded-full border text-stone-600 hover:bg-stone-100"
+        className="grid h-11 w-11 place-items-center rounded-full border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
       >
         <Ikon nama="pensil" className="h-3.5 w-3.5" />
       </button>

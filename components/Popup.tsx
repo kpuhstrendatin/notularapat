@@ -3,13 +3,11 @@
 import { useEffect, useState } from 'react';
 import Ikon from './Ikon';
 
-// Kirim pesan peringatan ke pop-up dari mana saja.
 export function tampilkanPesan(teks: string) {
   window.dispatchEvent(new CustomEvent('popup-pesan', { detail: teks }));
 }
 
-// Pasang sekali di layout. Menampilkan pesan dalam kotak pop-up.
-export default function PopupHost() {
+export function PopupHost() {
   const [teks, setTeks] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,14 +40,14 @@ export default function PopupHost() {
             <Ikon nama="peringatan" className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold">Perhatian</h3>
-            <p className="mt-1 text-sm text-stone-700">{teks}</p>
+            <h3 className="font-bold text-stone-900">Perhatian</h3>
+            <p className="mt-1 text-sm text-stone-800">{teks}</p>
           </div>
         </div>
         <div className="mt-5 flex justify-end">
           <button
             autoFocus
-            className="rounded-lg bg-[#7a1f2b] px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-xl bg-[#7a1f2b] px-4 py-2.5 text-sm font-bold text-white"
             onClick={() => setTeks(null)}
           >
             Mengerti
@@ -60,20 +58,26 @@ export default function PopupHost() {
   );
 }
 
-// Notifikasi singkat untuk pesan keberhasilan (hilang otomatis)
-export function tampilkanToast(teks: string) {
-  window.dispatchEvent(new CustomEvent('toast-pesan', { detail: teks }));
+type Aksi = { label: string; onClick: () => void | Promise<void> };
+type ToastDetail = { teks: string; aksi?: Aksi };
+
+// Notifikasi singkat. Jika ada aksi (misalnya Batalkan), tampil lebih lama.
+export function tampilkanToast(teks: string, aksi?: Aksi) {
+  window.dispatchEvent(new CustomEvent<ToastDetail>('toast-pesan', { detail: { teks, aksi } }));
 }
 
+export default PopupHost;
+
 export function ToastHost() {
-  const [teks, setTeks] = useState<string | null>(null);
+  const [data, setData] = useState<ToastDetail | null>(null);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const h = (e: Event) => {
-      setTeks((e as CustomEvent<string>).detail);
+      const d = (e as CustomEvent<ToastDetail>).detail;
+      setData(d);
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => setTeks(null), 3000);
+      timer = setTimeout(() => setData(null), d.aksi ? 6000 : 3000);
     };
     window.addEventListener('toast-pesan', h);
     return () => {
@@ -82,17 +86,29 @@ export function ToastHost() {
     };
   }, []);
 
-  if (!teks) return null;
+  if (!data) return null;
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-2xl md:bottom-6"
+      className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-2xl md:bottom-6"
     >
       <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-white/20">
         <Ikon nama="cek" className="h-4 w-4" />
       </span>
-      {teks}
+      <span className="min-w-0 flex-1">{data.teks}</span>
+      {data.aksi && (
+        <button
+          type="button"
+          onClick={async () => {
+            setData(null);
+            await data.aksi!.onClick();
+          }}
+          className="flex-none rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-emerald-800"
+        >
+          {data.aksi.label}
+        </button>
+      )}
     </div>
   );
 }
