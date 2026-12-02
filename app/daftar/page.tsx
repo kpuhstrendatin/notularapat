@@ -51,6 +51,11 @@ export default function Daftar() {
     muat();
   }, []);
 
+  useEffect(() => {
+    const f = new URLSearchParams(window.location.search).get('f');
+    if (f) setFilter(f);
+  }, []);
+
   function cekOleh(): boolean {
     if (!oleh.trim()) {
       tampilkanPesan('Pilih nama pengubah dulu di bagian atas halaman.');
@@ -275,6 +280,37 @@ export default function Daftar() {
           <Btn variant="garis" onClick={ekspor} className="px-3"><Ikon nama="unduh" className="h-4 w-4" /><span className="hidden sm:inline">Ekspor ke Excel (CSV)</span><span className="sm:hidden">CSV</span></Btn>
         </div>
 
+        <div className="sticky top-2 z-10 -mx-1 mt-4 overflow-x-auto rounded-2xl bg-white/95 p-1 backdrop-blur">
+          <div className="flex min-w-max gap-1.5">
+            {[
+              { v: '', l: 'Semua', n: rows.length },
+              { v: 'terlambat', l: 'Terlambat', n: rows.filter(isLate).length },
+              { v: 'sedang', l: 'Sedang', n: rows.filter((d) => d.status === 'sedang').length },
+              { v: 'belum', l: 'Belum', n: rows.filter((d) => d.status === 'belum').length },
+              { v: 'menunggu', l: 'Menunggu', n: rows.filter((d) => d.status === 'menunggu').length },
+              { v: 'selesai', l: 'Selesai', n: rows.filter((d) => d.status === 'selesai').length },
+            ].map((t) => (
+              <button
+                key={t.v || 'semua'}
+                type="button"
+                onClick={() => setFilter(t.v)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+                  filter === t.v ? 'bg-[#7a1f2b] text-white shadow-sm' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                }`}
+              >
+                {t.l}
+                <span
+                  className={`rounded-full px-2 text-xs font-bold ${
+                    filter === t.v ? 'bg-white/20 text-white' : 'bg-white text-stone-700'
+                  }`}
+                >
+                  {t.n}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="mt-4 flex items-center gap-2">
           <Cari value={cari} onChange={setCari} placeholder="Cari keputusan, notula, subbag, atau nama" className="flex-1" />
           <button
@@ -302,15 +338,6 @@ export default function Daftar() {
                 {s}
               </option>
             ))}
-          </Pilih>
-          <Pilih value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="">Semua progres</option>
-            {STATUS.map((s) => (
-              <option key={s} value={s}>
-                {LBL[s]}
-              </option>
-            ))}
-            <option value="terlambat">Terlambat</option>
           </Pilih>
           <Pilih value={urut} onChange={(e) => setUrut(e.target.value as Urut)}>
             {(Object.keys(URUT_LABEL) as Urut[]).map((u) => (
