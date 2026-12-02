@@ -290,6 +290,8 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => setBukaFilter(!bukaFilter)}
+            aria-expanded={bukaFilter}
+            aria-label="Buka atau tutup filter"
             className={`inline-flex flex-none items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold shadow-sm md:hidden ${
               bukaFilter || jumlahFilter > 0
                 ? 'border-[#7a1f2b] bg-[#7a1f2b]/5 text-[#7a1f2b]'
