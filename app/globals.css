@@ -7,3 +7,10 @@
     @apply rounded-2xl border border-stone-200 bg-white p-4 shadow-sm;
   }
 }
+
+/* Fokus keyboard yang jelas untuk navigasi dengan Tab */
+:focus-visible {
+  outline: 3px solid #7a1f2b;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
