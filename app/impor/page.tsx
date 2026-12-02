@@ -10,6 +10,14 @@ import { tampilkanPesan, tampilkanToast } from '@/components/Popup';
 
 type Mode = 'notula' | 'manual';
 const BARU = '__baru__';
+const MERAH = 'border-red-500 bg-red-50/40 ring-4 ring-red-100';
+
+// Tenggat default: 14 hari setelah tanggal pembahasan
+function tenggatDefault(tgl: string): string {
+  const d = new Date(tgl + 'T00:00:00');
+  d.setDate(d.getDate() + 14);
+  return d.toLocaleDateString('en-CA');
+}
 
 export default function TambahKeputusan() {
   const [mode, setMode] = useState<Mode>('notula');
@@ -32,6 +40,7 @@ export default function TambahKeputusan() {
   const [tenggatM, setTenggatM] = useState('');
 
   const [msg, setMsg] = useState('');
+  const [dicoba, setDicoba] = useState(false);
   const sukses = (t: string) => {
     setMsg(t);
     tampilkanToast(t);
@@ -45,7 +54,10 @@ export default function TambahKeputusan() {
       const daftar: string[] = Array.isArray(j) ? j : [];
       setDaftarSumber(daftar);
       if (pilihKan !== undefined) setPilihSumber(pilihKan);
-      else setPilihSumber('');
+      else {
+        const terakhir = localStorage.getItem('sumber-terakhir');
+        setPilihSumber(terakhir && daftar.includes(terakhir) ? terakhir : '');
+      }
     } catch {
       setPilihSumber(BARU);
     }
@@ -95,6 +107,7 @@ export default function TambahKeputusan() {
   }
 
   async function cari() {
+    if (lapor(kurangAtas())) return;
     setBusy(true);
     setMsg('Memproses teks…');
     const r = await fetch('/api/import', {
@@ -105,7 +118,13 @@ export default function TambahKeputusan() {
     const j = await r.json();
     setBusy(false);
     if (!r.ok) return tampilkanPesan(j.error);
-    setDrafts(j.drafts.map((x: Omit<Draft, 'on'>) => ({ ...x, on: true })));
+    setDrafts(
+      j.drafts.map((x: Omit<Draft, 'on'>) => ({
+        ...x,
+        tenggat: x.tenggat || (tanggal ? tenggatDefault(tanggal) : ''),
+        on: true,
+      })),
+    );
     sukses(`${j.drafts.length} draf ditemukan. Periksa sebelum disimpan.`);
   }
 
@@ -114,15 +133,23 @@ export default function TambahKeputusan() {
   }
 
   // Cek bagian atas. Mengembalikan nama sumber kalau lengkap.
+  function kurangAtas(): string[] {
+    const k: string[] = [];
+    if (!pilihSumber || (pilihSumber === BARU && !namaBaru.trim())) k.push('nama sumber');
+    if (!tanggal) k.push('tanggal pembahasan');
+    if (!oleh.trim()) k.push('nama pengubah');
+    return k;
+  }
+
+  function lapor(kurang: string[]): boolean {
+    if (!kurang.length) return false;
+    setDicoba(true);
+    tampilkanPesan(`Lengkapi dulu: ${kurang.join(', ')}.`);
+    return true;
+  }
+
   async function cekAtas(): Promise<string | null> {
-    if (!oleh.trim()) {
-      tampilkanPesan('Pilih nama pengubah terlebih dahulu.');
-      return null;
-    }
-    if (!tanggal) {
-      tampilkanPesan('Isi tanggal pembahasan terlebih dahulu.');
-      return null;
-    }
+    if (lapor(kurangAtas())) return null;
     return ambilNamaSumber();
   }
 
@@ -145,8 +172,13 @@ export default function TambahKeputusan() {
     if (!judul) return;
     const items = drafts.filter((d) => d.on);
     if (!items.length) return tampilkanPesan('Belum ada draf yang dicentang untuk disimpan.');
-    if (items.some((d) => !d.subbag || !d.tenggat)) {
-      return tampilkanPesan('Ada draf yang belum lengkap. Isi penanggung jawab dan tenggat.');
+    const kurangDraf = drafts
+      .map((d, i) => ({ i, d }))
+      .filter(({ d }) => d.on && (!d.subbag || !d.tenggat))
+      .map(({ i, d }) => `Draf ${i + 1}: ${!d.subbag ? 'penanggung jawab' : ''}${!d.subbag && !d.tenggat ? ' dan ' : ''}${!d.tenggat ? 'tenggat' : ''}`);
+    if (kurangDraf.length) {
+      setDicoba(true);
+      return tampilkanPesan(`Lengkapi dulu: ${kurangDraf.join('; ')}.`);
     }
 
     const j = await kirim(judul, items);
@@ -154,6 +186,8 @@ export default function TambahKeputusan() {
     setDrafts([]);
     setTeks('');
     setNamaBaru('');
+    setDicoba(false);
+    localStorage.setItem('sumber-terakhir', judul);
     sukses(`${j.jumlah} keputusan tersimpan ke "${judul}".`);
     await muatSumber(judul);
   }
@@ -161,9 +195,11 @@ export default function TambahKeputusan() {
   async function simpanManual() {
     const judul = await cekAtas();
     if (!judul) return;
-    if (!isiM.trim()) return tampilkanPesan('Isi keputusannya terlebih dahulu.');
-    if (!subbagM) return tampilkanPesan('Pilih penanggung jawab subbag.');
-    if (!tenggatM) return tampilkanPesan('Isi tenggat terlebih dahulu.');
+    const kurangM = [!isiM.trim() && 'isi keputusan', !subbagM && 'penanggung jawab subbag', !tenggatM && 'tenggat'].filter(Boolean) as string[];
+    if (kurangM.length) {
+      setDicoba(true);
+      return tampilkanPesan(`Lengkapi dulu: ${kurangM.join(', ')}.`);
+    }
 
     const j = await kirim(judul, [{ isi: isiM.trim(), subbag: subbagM, pic: picM || null, tenggat: tenggatM, status: 'belum' }]);
     if (!j) return;
@@ -172,6 +208,8 @@ export default function TambahKeputusan() {
     setPicM('');
     setTenggatM('');
     setNamaBaru('');
+    setDicoba(false);
+    localStorage.setItem('sumber-terakhir', judul);
     sukses(`Keputusan tersimpan ke "${judul}".`);
     await muatSumber(judul);
   }
@@ -191,8 +229,8 @@ export default function TambahKeputusan() {
               setMsg('');
             }}
             opsi={[
-              { nilai: 'notula', label: 'Impor dari notula', icon: 'dokumen' },
-              { nilai: 'manual', label: 'Tambah manual', icon: 'pensil' },
+              { nilai: 'notula', label: 'Dari notula atau file', icon: 'dokumen' },
+              { nilai: 'manual', label: 'Manual', icon: 'pensil' },
             ]}
           />
         </div>
@@ -227,7 +265,7 @@ export default function TambahKeputusan() {
 
           <div>
             <Label icon="kalender">Tanggal pembahasan</Label>
-            <input className={fieldCls} type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+            <input className={`${fieldCls} ${dicoba && !tanggal ? MERAH : ''}`} type="date" value={tanggal} onChange={(e) => { setTanggal(e.target.value); if (!tenggatM && e.target.value) setTenggatM(tenggatDefault(e.target.value)); }} />
           </div>
 
           <div>
@@ -235,6 +273,28 @@ export default function TambahKeputusan() {
             <PilihPengubah value={oleh} onChange={setOleh} />
           </div>
         </div>
+        <ol className="mt-5 flex flex-wrap items-center gap-2 text-xs font-bold">
+          {[
+            { n: 1, t: 'Sumber dan tanggal', ok: !kurangAtas().length },
+            { n: 2, t: 'Keputusan', ok: mode === 'manual' ? !!isiM.trim() : drafts.length > 0 },
+            { n: 3, t: 'Simpan', ok: false },
+          ].map((st, i, arr) => {
+            const aktif = (arr.findIndex((x) => !x.ok) === -1 ? 2 : arr.findIndex((x) => !x.ok)) === i;
+            return (
+              <li key={st.n} className="flex items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ${
+                    st.ok ? 'bg-emerald-100 text-emerald-800' : aktif ? 'bg-[#7a1f2b] text-white' : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  <span className="grid h-4 w-4 place-items-center">{st.ok ? '✓' : st.n}</span>
+                  {st.t}
+                </span>
+                {i < arr.length - 1 && <span className="text-stone-400">→</span>}
+              </li>
+            );
+          })}
+        </ol>
         {msg && (
           <p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">
             <Ikon nama="cek" className="h-4 w-4" /> {msg}
@@ -339,7 +399,7 @@ export default function TambahKeputusan() {
             )}
             <div>
               <Label icon="kalender">Tenggat</Label>
-              <input className={fieldCls} type="date" value={tenggatM} onChange={(e) => setTenggatM(e.target.value)} />
+              <input className={`${fieldCls} ${dicoba && !tenggatM ? MERAH : ''}`} type="date" value={tenggatM} onChange={(e) => setTenggatM(e.target.value)} />
             </div>
           </div>
           <Btn onClick={simpanManual}>
