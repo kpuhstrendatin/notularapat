@@ -80,11 +80,45 @@ export default function Daftar() {
 
   async function ubahProgres(id: string, status: Status) {
     if (!cekOleh()) return;
-    setMsg('Menyimpan…');
-    if (await kirim({ id, status })) {
-      sukses('Progres diperbarui.');
-      muat();
+    const lama = rows.find((x) => x.id === id)?.status;
+    if (!lama || lama === status) return;
+    setRows((rs) => rs.map((x) => (x.id === id ? { ...x, status } : x)));
+    const ok = await kirim({ id, status });
+    if (!ok) {
+      setRows((rs) => rs.map((x) => (x.id === id ? { ...x, status: lama } : x)));
+      return;
     }
+    tampilkanToast(`Progres diubah ke ${LBL[status]}.`, {
+      label: 'Batalkan',
+      onClick: async () => {
+        setRows((rs) => rs.map((x) => (x.id === id ? { ...x, status: lama } : x)));
+        await kirim({ id, status: lama });
+      },
+    });
+  }
+
+  const [dipilihIds, setDipilihIds] = useState<string[]>([]);
+
+  async function ubahBanyak(status: Status) {
+    if (!cekOleh() || dipilihIds.length === 0) return;
+    const ids = [...dipilihIds];
+    const lama = new Map<string, Status>(rows.filter((x) => ids.includes(x.id)).map((x) => [x.id, x.status]));
+    setRows((rs) => rs.map((x) => (ids.includes(x.id) ? { ...x, status } : x)));
+    setDipilihIds([]);
+    const hasil = await Promise.all(ids.map((id) => kirim({ id, status })));
+    const gagal = hasil.filter((h) => !h).length;
+    if (gagal) {
+      setRows((rs) => rs.map((x) => (lama.has(x.id) ? { ...x, status: lama.get(x.id)! } : x)));
+      tampilkanPesan(`${gagal} keputusan gagal diperbarui. Coba ulangi.`);
+      return;
+    }
+    tampilkanToast(`${ids.length} keputusan diubah ke ${LBL[status]}.`, {
+      label: 'Batalkan',
+      onClick: async () => {
+        setRows((rs) => rs.map((x) => (lama.has(x.id) ? { ...x, status: lama.get(x.id)! } : x)));
+        await Promise.all(ids.map((id) => kirim({ id, status: lama.get(id)! })));
+      },
+    });
   }
 
   function bukaEdit(d: Decision) {
@@ -165,6 +199,16 @@ export default function Daftar() {
         }`}
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <label className="-ml-2 flex h-11 w-11 cursor-pointer items-center justify-center" aria-label="Pilih keputusan">
+            <input
+              type="checkbox"
+              checked={dipilihIds.includes(d.id)}
+              onChange={(e) =>
+                setDipilihIds((ids) => (e.target.checked ? [...ids, d.id] : ids.filter((x) => x !== d.id)))
+              }
+              className="h-5 w-5 accent-[#7a1f2b]"
+            />
+          </label>
           <StatusEdit value={d.status} onChange={(st) => ubahProgres(d.id, st)} />
           {terlambat && (
             <span className="rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold tracking-wide text-white">TERLAMBAT</span>
@@ -271,6 +315,28 @@ export default function Daftar() {
 
   return (
     <div className="space-y-4">
+      {dipilihIds.length > 0 && (
+        <div className="fixed inset-x-2 bottom-24 z-30 mx-auto max-w-3xl rounded-2xl bg-stone-900 p-4 text-white shadow-2xl md:bottom-6">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold">{dipilihIds.length} keputusan dipilih</span>
+            <button type="button" className="text-sm font-semibold underline" onClick={() => setDipilihIds([])}>
+              Batal pilih
+            </button>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+            {STATUS.map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => ubahBanyak(st)}
+                className="rounded-xl bg-white/10 px-3 py-2.5 text-sm font-semibold hover:bg-white/20"
+              >
+                {LBL[st]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <section className={kartu}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-bold">
@@ -373,7 +439,13 @@ export default function Daftar() {
         {msg && <p className="mt-3 text-sm text-stone-600">{msg}</p>}
       </section>
 
-      {memuat && <p className="rounded-2xl bg-white p-4 text-stone-600 shadow-sm">Memuat…</p>}
+      {memuat && (
+          <div className="space-y-3">
+            {[0, 1, 2].map((k) => (
+              <div key={k} className="h-32 animate-pulse rounded-2xl bg-white ring-1 ring-stone-200" />
+            ))}
+          </div>
+        )}
       {!memuat && tampil.length === 0 && (
         <p className="rounded-2xl bg-white p-6 text-center text-stone-600 shadow-sm">Tidak ada keputusan yang cocok dengan filter.</p>
       )}
