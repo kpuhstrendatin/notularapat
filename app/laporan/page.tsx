@@ -58,7 +58,7 @@ export default function Laporan() {
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 className="text-xl font-extrabold text-stone-900">Laporan</h2>
-            <p className="mt-1 text-sm text-stone-600">Pilih periode, lalu cetak atau simpan sebagai PDF.</p>
+            <p className="mt-1 text-sm text-stone-600">Pilih periode, lalu cetak atau simpan sebagai PDF. Untuk hasil terbaik, cetak dari komputer.</p>
           </div>
           <Btn onClick={() => window.print()}>
             <Ikon nama="unduh" className="h-4 w-4" /> Cetak / Simpan PDF
@@ -160,7 +160,7 @@ export default function Laporan() {
               <th className="py-2">Sumber / tanggal</th>
               <th className="py-2">PJ subbag</th>
               <th className="py-2">Tenggat</th>
-              <th className="py-2">Status</th>
+              <th className="py-2">Progres</th>
             </tr>
           </thead>
           <tbody>
