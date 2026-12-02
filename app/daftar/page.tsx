@@ -195,7 +195,7 @@ export default function Daftar() {
     return (
       <article
         className={`rounded-2xl border-l-4 bg-white p-5 shadow-sm ring-1 ring-stone-200/80 ${
-          terlambat ? 'border-l-red-600 bg-red-50/40' : garis
+          terlambat ? 'border-l-red-600' : garis
         }`}
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -382,6 +382,8 @@ export default function Daftar() {
           <button
             type="button"
             onClick={() => setBukaFilter(!bukaFilter)}
+            aria-expanded={bukaFilter}
+            aria-label="Buka atau tutup filter"
             className={`inline-flex flex-none items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold shadow-sm md:hidden ${
               bukaFilter || jumlahFilter > 0
                 ? 'border-[#7a1f2b] bg-[#7a1f2b]/5 text-[#7a1f2b]'
