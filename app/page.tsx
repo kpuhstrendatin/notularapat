@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { tampilkanPesan, tampilkanToast } from '@/components/Popup';
 import { SUBBAG, LBL, STATUS, hariIni, isLate, type Decision, type Status } from '@/lib/types';
 import { fmt, tambahHari, tanggalRapat, dalamPeriode, type Periode } from '@/lib/format';
+import Link from 'next/link';
 import PilihPengubah from '@/components/PilihPengubah';
 import PesanBersama from '@/components/PesanBersama';
 import { Pilih, Btn, fieldCls } from '@/components/ui';
@@ -180,10 +181,56 @@ export default function Dashboard() {
     return { s, n: items.length, seg: STATUS.map((st) => ({ st, n: items.filter((d) => d.status === st).length })) };
   }).filter((x) => x.n > 0);
 
+  const TAUTAN: Record<string, string> = {
+    'Total keputusan': '/daftar',
+    'Belum dikerjakan': '/daftar?f=belum',
+    'Sedang dikerjakan': '/daftar?f=sedang',
+    Selesai: '/daftar?f=selesai',
+    Terlambat: '/daftar?f=terlambat',
+    Penyelesaian: '/daftar',
+  };
+  const hariIniN = hariIni();
+  const terlambatHariIni = rows.filter(isLate).length;
+  const jatuhTempoDekat = rows.filter(
+    (d) => d.status !== 'selesai' && hariLagi(d.tenggat) >= 0 && hariLagi(d.tenggat) <= 3,
+  ).length;
+  const bersamaBelumSaya = oleh
+    ? rows.filter(
+        (d) =>
+          d.subbag === 'Semua Subbag' &&
+          d.tenggat >= hariIniN &&
+          !(baca[d.id] ?? []).some((x) => x.nama === oleh),
+      ).length
+    : null;
+
   const jumlahFilter = (dasar !== 'rapat' ? 1 : 0) + (picFilter ? 1 : 0);
 
   return (
     <div className="space-y-4">
+      <section className="rounded-2xl bg-gradient-to-br from-[#7a1f2b] to-[#4a1219] p-5 text-white shadow-md">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-white/80">Hari ini</h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link href="/daftar?f=terlambat" className="rounded-xl bg-white/10 p-4 transition hover:bg-white/20">
+            <div className="text-3xl font-extrabold">{terlambatHariIni}</div>
+            <div className="mt-1 text-sm font-semibold">Keputusan terlambat</div>
+          </Link>
+          <Link href="/daftar" className="rounded-xl bg-white/10 p-4 transition hover:bg-white/20">
+            <div className="text-3xl font-extrabold">{jatuhTempoDekat}</div>
+            <div className="mt-1 text-sm font-semibold">Jatuh tempo dalam 3 hari</div>
+          </Link>
+          {bersamaBelumSaya !== null ? (
+            <a href="#perhatian-bersama" className="rounded-xl bg-white/10 p-4 transition hover:bg-white/20">
+              <div className="text-3xl font-extrabold">{bersamaBelumSaya}</div>
+              <div className="mt-1 text-sm font-semibold">Pesan bersama belum saya baca</div>
+            </a>
+          ) : (
+            <div className="rounded-xl bg-white/5 p-4 text-sm text-white/80">
+              Pilih nama Anda di bagian bawah untuk melihat pesan yang belum Anda baca.
+            </div>
+          )}
+        </div>
+      </section>
+
       {onboard && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950 shadow-sm">
           <div className="flex items-start justify-between gap-3">
@@ -280,13 +327,17 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         {kpi.map((k) => (
-          <div key={k.label} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+          <Link
+            key={k.label}
+            href={TAUTAN[k.label] ?? '/daftar'}
+            className="block rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          >
             <div className="flex items-center justify-between text-stone-600">
               <p className="text-sm">{k.label}</p>
               <Ikon nama={k.ikon} className="h-4 w-4" />
             </div>
             <p className={`mt-1 text-3xl font-extrabold ${k.warna}`}>{k.nilai}</p>
-          </div>
+          </Link>
         ))}
       </div>
 
@@ -342,7 +393,7 @@ export default function Dashboard() {
       </div>
 
       {bersama.length > 0 && (
-        <section className="overflow-hidden rounded-3xl border-2 border-red-600 bg-white shadow-xl ring-4 ring-red-600/10">
+        <section id="perhatian-bersama" className="overflow-hidden rounded-3xl border-2 border-red-600 bg-white shadow-xl ring-4 ring-red-600/10">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-red-700 to-red-600 px-6 py-5 text-white">
             <div className="flex items-center gap-4">
               <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15">
