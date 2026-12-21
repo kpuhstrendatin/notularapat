@@ -1,0 +1,109 @@
+# Panduan Decision Tracker KPU HST
+
+Decision Tracker adalah Google Sheet kantor yang menampung **keputusan dan tindak lanjut rapat**. Setelah notula selesai di aplikasi Notula Otomatis, tekan **Kirim ke Decision Tracker**, periksa daftarnya, lalu tekan **Kirim**. Setiap keputusan menjadi satu baris di Sheet.
+
+Langkah 1 sampai 5 cukup dikerjakan **sekali** oleh pemilik Sheet. Waktunya kira-kira 15 menit.
+
+---
+
+## 1. Buat Google Sheet
+
+1. Login ke Google dengan akun kantor yang akan menjadi **pemilik** Sheet.
+2. Buka [sheets.new](https://sheets.new). Beri nama **Decision Tracker KPU HST**.
+
+## 2. Tempel skrip
+
+1. Di Sheet, buka menu **Extensions → Apps Script** (Ekstensi → Apps Script).
+2. Hapus semua isi `Code.gs` yang muncul, lalu tempel seluruh isi berkas [`tracker/Code.gs`](Code.gs).
+3. Klik ikon **Simpan** (disket).
+4. (Disarankan) Klik **Project Settings** (ikon roda gigi) → pastikan **Time zone** = `(GMT+08:00) Makassar`.
+
+## 3. Siapkan Sheet
+
+1. Kembali ke tab Sheet, lalu **muat ulang** halaman. Menu baru **Decision Tracker** muncul di sebelah kanan menu Help.
+2. Klik **Decision Tracker → Siapkan Sheet**.
+3. Google meminta izin. Klik **Continue / Lanjutkan**, pilih akun Anda, lalu **Allow / Izinkan**.
+   Bila muncul "Google hasn't verified this app", klik **Advanced → Go to … (unsafe)**. Ini wajar untuk skrip buatan sendiri.
+4. Jalankan **Siapkan Sheet** sekali lagi bila izin baru saja diberikan. Muncul pesan "Sheet siap".
+
+Hasilnya empat lembar:
+
+| Lembar | Isi |
+|---|---|
+| **Keputusan** | Satu baris per keputusan. Staf boleh mengubah Status, PIC, Tenggat, Prioritas, dan Catatan. Baris merah = lewat tenggat dan belum selesai. Baris hijau = selesai. |
+| **Riwayat** | Catatan tambah-saja: kapan, apa, oleh siapa. Terisi otomatis saat kiriman masuk dan saat staf mengubah lembar Keputusan. Dilindungi: hanya pemilik yang boleh mengubah. |
+| **Pengaturan** | Daftar PIC (subbagian), status, prioritas, dan hash kode rahasia. |
+| **Ringkasan** | Rumus: jumlah per status, lewat tenggat, per PIC. |
+
+`Siapkan Sheet` aman dijalankan ulang. Ia tidak menghapus data.
+
+## 4. Atur kode rahasia
+
+1. Klik **Decision Tracker → Atur kode rahasia**.
+2. Ketik kode baru, **minimal 12 karakter**. Contoh pola (jangan dipakai persis): `contoh-kode-panjang-2027`.
+3. Simpan kode itu di tempat aman (misalnya pengelola kata sandi). Kode ini nanti ditempel di aplikasi Notula.
+
+Sheet hanya menyimpan **hash SHA-256** kode, bukan kodenya. Untuk mengganti kode, ulangi langkah ini; kode lama langsung tidak berlaku.
+
+## 5. Deploy sebagai Web app
+
+1. Di jendela Apps Script, klik **Deploy → New deployment**.
+2. Klik ikon roda gigi di samping *Select type* → pilih **Web app**.
+3. Isi:
+   - **Description**: `Decision Tracker`
+   - **Execute as**: **Me** (akun Anda)
+   - **Who has access**: **Anyone**
+4. Klik **Deploy**, izinkan bila diminta, lalu **salin Web app URL**. Bentuknya:
+   `https://script.google.com/macros/s/XXXXXXXX/exec`
+
+**Setelah mengubah `Code.gs` di kemudian hari:** pakai **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. Cara ini menjaga URL tetap sama. *New deployment* akan membuat URL baru.
+
+## 6. Hubungkan aplikasi Notula (di tiap perangkat)
+
+1. Buka Notula Otomatis → **⚙ Pengaturan** → bagian **Decision Tracker (Google Sheet)**.
+2. Tempel **URL Web app** dan **kode rahasia**.
+3. Tekan **Tes koneksi**. Harus muncul "✓ Tersambung: Decision Tracker KPU HST".
+
+URL dan kode tersimpan di browser perangkat itu saja. Di laptop atau HP lain, ulangi langkah ini.
+
+## 7. Mengirim keputusan
+
+1. Selesaikan notula seperti biasa.
+2. Tekan **Kirim ke Decision Tracker** (bagian Foto & Unduh).
+3. Bila API key Gemini terisi, Gemini memilah keputusan dari isi Kegiatan. Setiap kandidat wajib punya kutipan asli dari notula; kandidat yang kutipannya tidak ditemukan di notula **dibuang otomatis**.
+4. Periksa daftarnya: hapus centang yang bukan keputusan, ubah teks, pilih PIC, tenggat, dan prioritas, atau tambah baris sendiri. PIC, tenggat, dan prioritas hanya terisi bila disebut jelas di notula.
+5. Ketik nama Anda, lalu tekan **Kirim**. Muncul "N keputusan tercatat".
+
+Menekan Kirim dua kali aman: kiriman yang sama tidak akan tercatat dobel. Bila internet putus, kiriman disimpan dan tombol **Coba kirim ulang** muncul. Notula yang sudah terkirim ditandai di Riwayat aplikasi.
+
+---
+
+## Keamanan dan keterbatasan (baca)
+
+- **Jangan kirim data pemilih, data pribadi pegawai, atau informasi rahasia** ke Decision Tracker.
+- Yang dikirim hanya judul, tanggal, jenis rapat, nama pengirim, dan keputusan yang dicentang. Audio, transkrip mentah, dan API key Gemini **tidak pernah** dikirim.
+- URL Web app dengan akses *Anyone* bisa dipanggil siapa saja yang mengetahuinya. Pelindungnya adalah **kode rahasia**, pembatas laju (maks. 20 kiriman per 10 menit), dan jeda setelah beberapa kode salah. Jangan sebarkan URL dan kode di grup umum.
+- **Nama pengirim hanyalah teks yang diketik**, bukan verifikasi identitas.
+- Atur siapa yang boleh membuka Sheet lewat tombol **Share** Google: beri akses hanya kepada staf yang berwenang. Siapa pun yang punya akses edit bisa mengubah baris di lembar Keputusan.
+- Lembar **Riwayat** dan proteksinya adalah satu-satunya jejak perubahan. Untuk perubahan beberapa sel sekaligus (tempel/hapus massal), nilai lama tidak tersedia. Nama pengubah hanya tercatat bila Google memberikannya; untuk akun Gmail biasa sering tertulis "(tidak diketahui)". Riwayat versi bawaan Google Sheets (**File → Version history**) tetap bisa dipakai sebagai cadangan.
+- **Ini bukan log yang benar-benar tidak bisa diubah.** Pemilik Sheet bisa menghapus atau mengubah apa pun, termasuk lembar Riwayat.
+- Jangan menggeser atau mengganti nama kolom lembar Keputusan dan Riwayat setelah dipakai. Bila butuh kolom baru, tambahkan di **paling kanan**. `Siapkan Sheet` akan menolak bila judul kolom berubah.
+
+## Masalah yang sering muncul
+
+| Pesan | Penyebab dan jalan keluar |
+|---|---|
+| Kode rahasia salah. | Kode di aplikasi berbeda dengan yang diatur di Sheet. Tempel ulang, atau atur ulang kode di Sheet. |
+| Terlalu banyak kode salah. | Tunggu 10 menit, lalu coba dengan kode yang benar. |
+| Kode rahasia belum diatur di Sheet. | Jalankan **Decision Tracker → Atur kode rahasia**. |
+| Lembar "Keputusan" belum ada. | Jalankan **Decision Tracker → Siapkan Sheet**. |
+| Gagal terhubung / jawaban tidak terbaca. | Periksa URL (harus berakhiran `/exec`), dan pastikan deploy memakai *Execute as: Me* dan *Who has access: Anyone*. Setelah mengubah kode, buat *New version* di Manage deployments. |
+| Terlalu banyak kiriman. | Batas 20 kiriman per 10 menit. Tunggu sebentar. |
+
+## Catatan teknis (untuk pengelola)
+
+- `tracker/Code.gs`: skrip lengkap. Fungsi `doPost` (menerima kiriman), `doGet` (tes koneksi dan `?cek=<idKiriman>` untuk memeriksa apakah kiriman sudah masuk), `siapkanSheet`, `aturKodeRahasia`, `catatPerubahan` (pemicu onEdit terpasang).
+- `tracker/appsscript.json`: manifest (zona waktu Asia/Makassar, Web app *Execute as: Me*, *Anyone*). Opsional; pengaturan yang sama bisa dipilih lewat menu Deploy.
+- `tracker/uji-code.js`: uji logika tanpa Google. Jalankan `node --test tracker/uji-code.js`.
+- Aplikasi mengirim `POST` dengan `Content-Type: text/plain;charset=utf-8` agar tidak memicu preflight CORS. Bila jawaban tidak bisa dibaca browser, aplikasi memeriksa `doGet?cek=<idKiriman>` sebelum menyimpan kiriman ke antrean kirim ulang.
+- Belum diuji terhadap Apps Script sungguhan dari Safari dan Chrome. Bila pembacaan jawaban gagal di salah satu browser, catat di sini.

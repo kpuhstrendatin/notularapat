@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#7a1f2b">
-<meta name="app-build" content="20">
+<meta name="app-build" content="21">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -198,6 +198,17 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 #pdDlg iframe{display:block;width:100%;height:calc(100% - 56px);border:0;background:transparent}
 @media (max-width:700px){#pdDlg{width:100vw;height:100dvh;border-radius:0}}
 .jrow{display:flex;gap:6px;align-items:center}.jrow select{flex:1;min-width:0}.jrow button{white-space:nowrap;flex:none}@media(max-width:520px){.jrow{flex-wrap:wrap}.jrow select{flex-basis:100%}}
+#trkList{display:grid;gap:10px;margin-top:10px}
+.trow{border:1px solid var(--bd);border-radius:14px;padding:10px 12px;display:grid;gap:6px;background:var(--bg2)}
+.trow.off{opacity:.55}
+.trow .trh{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.trow .trh label{display:flex;gap:8px;align-items:center;margin:0;font-weight:600;color:var(--tx);flex:1;white-space:nowrap}.trow .trh button{flex:none;padding:6px 12px}
+.trow .trg{display:grid;grid-template-columns:1.6fr 1.15fr 1fr;gap:6px}
+@media(max-width:560px){.trow .trg{grid-template-columns:1fr}}
+.trow .kq{font-size:.82rem;color:var(--mut);font-style:italic}
+.trkwarn{background:#fdf1dc;color:#7a4a05;border-radius:12px;padding:10px 12px;font-size:.88rem;margin:8px 0}
+:root[data-theme="dark"] .trkwarn{background:#33270f;color:#f0c978}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .trkwarn{background:#33270f;color:#f0c978}}
 </style>
 
 </head>
@@ -284,6 +295,8 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 <button id="waBtn">Salin untuk WhatsApp</button>
 <button id="cpBtn">Salin teks</button>
 <button id="histSave">Simpan ke riwayat</button>
+<button id="trkBtn" type="button" disabled title="Kirim keputusan dan tindak lanjut ke Google Sheet kantor">Kirim ke Decision Tracker</button>
+<button id="trkRetry" type="button" style="display:none">Coba kirim ulang</button>
 </div>
 <div class="st" id="chk" style="margin-top:10px;font-weight:600"></div>
 </section>
@@ -297,7 +310,7 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 </section>
 </div><aside class="col2" id="side" aria-label="Pratinjau notula"><section><h2>Pratinjau Notula</h2><div id="sideBody" class="pv"></div></section></aside></div>
 </main>
-<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v20</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
+<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v21</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
 <div id="updBar" role="status" style="display:none"><span id="updTx"></span><button id="updReload" class="p" type="button">Muat ulang</button><button id="updLater" type="button">Nanti</button></div>
 <div id="undo" role="status" aria-live="polite"><span id="undoTx"></span><button id="undoBtn" type="button">Urungkan</button></div>
 <div id="dock" role="region" aria-label="Kontrol rekam"><div class="meter" aria-hidden="true"><i id="lvl2"></i></div><div class="in"><button id="prevBtn2" type="button" title="Pembicara sebelumnya" aria-label="Pembicara sebelumnya">←</button><select id="spk2" aria-label="Pembicara (saat merekam: ganti pembicara segmen yang sedang direkam)" title="Saat merekam, ini mengganti pembicara segmen yang sedang direkam"></select><button id="nextBtn2" type="button" title="Pembicara berikutnya" aria-label="Pembicara berikutnya">→</button><span class="tm" id="timer2">00:00</span><button id="pauseBtn2" type="button" style="display:none" aria-label="Jeda rekaman">⏸</button><button id="recBtn2" class="p" type="button">● Rekam</button></div></div>
@@ -320,6 +333,15 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 <input id="modelCustom" placeholder="mis. gemini-3.8-flash" style="display:none;margin-top:6px">
 <div class="bar"><button id="testKey">Tes koneksi</button><button id="delKey">Hapus key</button><span class="st" id="keySt" role="status" aria-live="polite"></span></div>
 <div class="st" style="margin-top:8px">Key disimpan di browser ini saja. Ambil key di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Kalau model pilihanmu gagal atau sibuk, aplikasi otomatis mencoba model cadangan. Untuk hasil paling rapi pilih 3.8 Flash. Tanpa key, notula tetap dibuat tetapi tanpa perapian bahasa.</div>
+</details>
+<details id="trkSet">
+<summary>Decision Tracker (Google Sheet)</summary>
+<label for="trkUrl">URL Decision Tracker (Web app Apps Script, berakhiran /exec)</label>
+<input id="trkUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+<label for="trkKode">Kode rahasia</label>
+<input id="trkKode" type="password" autocomplete="off" placeholder="Sama dengan yang diatur di Sheet">
+<div class="bar"><button id="trkTest" type="button">Tes koneksi</button><span class="st" id="trkSt" role="status" aria-live="polite"></span></div>
+<div class="st" style="margin-top:8px">Keduanya disimpan di browser ini saja. Cara membuat Google Sheet, kode rahasia, dan URL: <a href="https://github.com/kpuhstrendatin/notularapat/blob/main/tracker/PANDUAN.md" target="_blank" rel="noopener">Panduan Decision Tracker</a>.</div>
 </details>
 <h3 class="h3">Rekaman &amp; kamus istilah</h3>
 
@@ -985,7 +1007,7 @@ function renderHist(){
   if(!h.length){const e=document.createElement('div');e.className='st';e.textContent='Belum ada riwayat. Riwayat tersimpan otomatis saat kamu mengunduh Word.';box.append(e);return}
   h.forEach((d,i)=>{
     const r=document.createElement('div');r.className='hrow';const t=document.createElement('div'),b=document.createElement('b'),s=document.createElement('div');s.className='st';
-    b.textContent=d.judul||(NAMES[d.jenis]||(d.jdef&&d.jdef.nama)||d.jenis);s.textContent=(d.tgl||'')+' · '+(NAMES[d.jenis]||(d.jdef&&d.jdef.nama)||d.jenis)+' · '+(d.segs||[]).length+' segmen';t.append(b,s);
+    b.textContent=d.judul||(NAMES[d.jenis]||(d.jdef&&d.jdef.nama)||d.jenis);s.textContent=(d.tgl||'')+' · '+(NAMES[d.jenis]||(d.jdef&&d.jdef.nama)||d.jenis)+' · '+(d.segs||[]).length+' segmen'+(window.trkTag?trkTag(d):'');t.append(b,s);
     const o=document.createElement('button');o.textContent='Buka';o.onclick=()=>{if(!confirm('Buka riwayat ini? Isian saat ini akan diganti.'))return;applySnap(d);touch();window.scrollTo({top:0,behavior:'smooth'})};
     const x=document.createElement('button');x.textContent='Hapus';x.onclick=()=>{const a=hl(),old=a.slice();a.splice(i,1);S('hist',JSON.stringify(a));renderHist();undoable('Riwayat dihapus',()=>{S('hist',JSON.stringify(old));renderHist()})};
     r.append(t,o,x);box.append(r);
@@ -1640,6 +1662,158 @@ $('jFile').onchange=async e=>{
   }catch(err){st.textContent='Gagal membaca: '+(err.message||err)}
   finally{$('jSave').disabled=false}
 };
+</script>
+<dialog id="trkDlg" aria-label="Kirim ke Decision Tracker"><div class="dlg">
+<div class="dh"><h2 style="margin:0">Kirim ke Decision Tracker</h2><button id="trkClose" type="button" aria-label="Tutup">✕</button></div>
+<div class="trkwarn" role="note"><b>Periksa dulu.</b> Hanya keputusan yang dicentang yang dikirim ke Google Sheet kantor, bersama judul, tanggal, dan jenis rapat. Jangan kirim data pemilih, data pribadi pegawai, atau informasi rahasia. Audio dan transkrip tidak dikirim.</div>
+<div class="st" id="trkInfo" role="status" aria-live="polite"></div>
+<div id="trkList"></div>
+<div class="bar"><button id="trkAdd" type="button">＋ Tambah baris</button></div>
+<label for="trkNama">Nama pengirim (diketik, bukan verifikasi identitas)</label>
+<input id="trkNama" maxlength="100" autocomplete="name" placeholder="Nama Anda">
+<div class="bar"><button id="trkSend" class="p" type="button">Kirim</button><button id="trkCancel" type="button">Batal</button><span class="st" id="trkSendSt" role="status" aria-live="polite"></span></div>
+</div></dialog>
+<script>
+// ===== Decision Tracker: kirim keputusan rapat ke Google Sheet (Apps Script) =====
+// Yang dikirim hanya: judul, tanggal, jenis rapat, nama pengirim, dan keputusan yang dicentang.
+// Tidak pernah: audio, transkrip mentah, atau kunci Gemini. Kode rahasia dikirim di badan permintaan, bukan di URL.
+const TRK_PIC=['Teknis Penyelenggaraan Pemilu dan Hukum','Sosialisasi, Pendidikan Pemilih, Partisipasi Masyarakat dan SDM','Perencanaan, Data dan Informasi','Keuangan, Umum dan Logistik'];
+const TRK_PRI=['Rendah','Sedang','Tinggi'];
+const TRK_URL_RE=/^https:\/\/script\.google\.com\/(?:a\/macros\/[^\/\s]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/;
+const Trk={
+  norm:s=>String(s||'').toLowerCase().replace(/[*_]/g,'').replace(/[“”„]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' ').trim(),
+  notulaNorm:t=>Trk.norm(String(t||'').split('\n').map(l=>l.replace(/^\s*(--|-|#)\s*/,'')).join(' ')),
+  parseJson(t){
+    t=String(t||'').replace(/```[a-z]*\s*/gi,'').trim();
+    const a=t.indexOf('['),o=t.indexOf('{');let s=t;
+    if(a>=0&&(o<0||a<o))s=t.slice(a,t.lastIndexOf(']')+1);else if(o>=0)s=t.slice(o,t.lastIndexOf('}')+1);
+    const v=JSON.parse(s);const arr=Array.isArray(v)?v:(v&&Array.isArray(v.keputusan)?v.keputusan:null);
+    if(!arr)throw new Error('Format jawaban tidak dikenal');return arr},
+  // Penjaga terhadap karangan model: kutipan harus benar-benar ada di teks notula.
+  saring(cands,teks){
+    const nt=Trk.notulaNorm(teks),ok=[];let buang=0;
+    (cands||[]).forEach(c=>{
+      if(!c||typeof c!=='object')return;
+      const k=String(c.keputusan||'').trim(),q=String(c.kutipan||'').trim();if(!k)return;
+      const nq=Trk.norm(q.replace(/^\s*(--|-|#)\s*/,''));
+      if(nq.length<8||!nt.includes(nq)){buang++;return}
+      const tg=typeof c.tenggat==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(c.tenggat)&&!isNaN(Date.parse(c.tenggat+'T00:00:00'))?c.tenggat:'';
+      ok.push({on:true,keputusan:k.slice(0,2000),pic:TRK_PIC.includes(c.pic)?c.pic:'',picLain:'',tenggat:tg,prioritas:TRK_PRI.includes(c.prioritas)?c.prioritas:'',kutipan:q.slice(0,2000)})});
+    return {ok,buang}},
+  payload(rows,meta){
+    return {idKiriman:meta.idKiriman,pengirim:meta.pengirim,rapat:{judul:meta.judul,tanggal:meta.tanggal,jenis:meta.jenis},
+      keputusan:rows.filter(r=>r.on&&r.keputusan.trim()).map(r=>({keputusan:r.keputusan.trim(),pic:r.pic==='Lainnya'?'Lainnya':r.pic||null,
+        catatan:r.pic==='Lainnya'&&r.picLain.trim()?'PIC: '+r.picLain.trim():'',tenggat:r.tenggat||null,prioritas:r.prioritas||null,kutipan:r.kutipan||''}))}}
+};
+const trkKey=()=>$('jenis').value+'|'+$('tgl').value+'|'+(($('judul').value.split('\n')[0]||'').trim());
+const trkSent=()=>{try{return JSON.parse(L('trkSent','{}'))||{}}catch(e){return{}}};
+const trkQ=()=>{try{return JSON.parse(L('trkQueue','[]'))||[]}catch(e){return[]}};
+function trkTag(d){const t=trkSent()[d.jenis+'|'+d.tgl+'|'+d.judul];return t?' · ✓ dikirim ke Tracker '+new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}
+function trkMark(key){const m=trkSent();m[key]=new Date().toISOString();const ks=Object.keys(m);if(ks.length>200)delete m[ks[0]];S('trkSent',JSON.stringify(m));if(window.renderHist)renderHist()}
+function trkRetryUi(){const n=trkQ().length;$('trkRetry').style.display=n?'':'none';$('trkRetry').textContent='Coba kirim ulang ('+n+')'}
+// Pengaturan
+$('trkUrl').value=L('trkUrl','');$('trkKode').value=L('trkKode','');$('trkNama').value=L('trkNama','');
+$('trkUrl').addEventListener('input',()=>S('trkUrl',$('trkUrl').value.trim()));
+$('trkKode').addEventListener('input',()=>S('trkKode',$('trkKode').value));
+$('trkNama').addEventListener('input',()=>S('trkNama',$('trkNama').value.trim()));
+const trkUrl=()=>$('trkUrl').value.trim();
+async function trkGet(q){const r=await fetch(trkUrl()+(q?'?'+q:''),{method:'GET',redirect:'follow',cache:'no-store'});return r.json()}
+async function trkCek(id){try{const j=await trkGet('cek='+encodeURIComponent(id));return j&&j.ok?!!j.ada:null}catch(e){return null}}
+$('trkTest').onclick=async()=>{
+  const st=$('trkSt');
+  if(!TRK_URL_RE.test(trkUrl())){st.textContent='URL harus alamat Web app Apps Script yang berakhiran /exec.';return}
+  st.textContent='Menghubungi…';
+  try{const j=await trkGet('');st.textContent=j&&j.ok?'✓ Tersambung: '+(j.layanan||'Decision Tracker'):'Terhubung, tetapi jawabannya tidak dikenal.'}
+  catch(e){st.textContent='Gagal terhubung. Periksa URL dan pastikan Web app di-deploy dengan akses "Anyone".'}};
+// Kirim satu payload. Hasil: {ok,jumlah,duplikat} atau Error (err.antre=true bila layak dicoba ulang).
+async function trkPost(p){
+  const body=JSON.stringify(Object.assign({kode:$('trkKode').value},p));
+  let r,j;
+  try{r=await fetch(trkUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,redirect:'follow',mode:'cors',cache:'no-store'})}
+  catch(e){const ada=await trkCek(p.idKiriman);if(ada)return {ok:true,jumlah:p.keputusan.length,lewatCek:true};const er=new Error('Tidak bisa terhubung ke Decision Tracker.');er.antre=true;throw er}
+  try{j=await r.json()}
+  catch(e){const ada=await trkCek(p.idKiriman);if(ada)return {ok:true,jumlah:p.keputusan.length,lewatCek:true};
+    const er=new Error(ada===false?'Jawaban Decision Tracker tidak terbaca. Pastikan Web app di-deploy dengan "Execute as: Me" dan "Who has access: Anyone".':'Jawaban Decision Tracker tidak terbaca.');er.antre=ada===null;throw er}
+  if(!j||!j.ok)throw new Error(j&&j.galat?j.galat:'Ditolak oleh Decision Tracker.');
+  return j}
+function trkAntre(p,key){const q=trkQ().filter(x=>x.p.idKiriman!==p.idKiriman);q.push({p,key,waktu:Date.now()});S('trkQueue',JSON.stringify(q.slice(-10)));trkRetryUi()}
+$('trkRetry').onclick=async()=>{
+  const q=trkQ();if(!q.length)return;$('trkRetry').disabled=true;let ok=0;const sisa=[];let galat='';
+  for(const it of q){try{await trkPost(it.p);ok++;trkMark(it.key)}catch(e){if(e.antre)sisa.push(it);else galat=e.message}}
+  S('trkQueue',JSON.stringify(sisa));trkRetryUi();$('trkRetry').disabled=false;
+  toast(ok?ok+' kiriman antrean berhasil tercatat.':(galat||'Masih belum bisa terhubung. Coba lagi nanti.'))};
+// Dialog
+let trkRows=[],trkId='';
+function trkRender(){
+  const box=$('trkList');box.textContent='';
+  trkRows.forEach((r,i)=>{
+    const w=document.createElement('div');w.className='trow'+(r.on?'':' off');
+    const th=document.createElement('div');th.className='trh';
+    const lb=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=r.on;cb.style.width='auto';
+    cb.onchange=()=>{r.on=cb.checked;w.classList.toggle('off',!r.on)};lb.append(cb,document.createTextNode('Keputusan '+(i+1)));
+    const del=document.createElement('button');del.type='button';del.textContent='Hapus';del.onclick=()=>{trkRows.splice(i,1);trkRender()};
+    th.append(lb,del);
+    const ta=document.createElement('textarea');ta.value=r.keputusan;ta.setAttribute('aria-label','Isi keputusan '+(i+1));ta.style.minHeight='54px';ta.oninput=()=>{r.keputusan=ta.value};
+    const g=document.createElement('div');g.className='trg';
+    const sp=document.createElement('select');sp.setAttribute('aria-label','PIC keputusan '+(i+1));
+    [['','PIC: belum ditentukan']].concat(TRK_PIC.map(p=>[p,p]),[['Lainnya','Lainnya (ketik)…']]).forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sp.append(o)});
+    sp.value=r.pic;
+    const pl=document.createElement('input');pl.placeholder='PIC lainnya';pl.value=r.picLain;pl.style.display=r.pic==='Lainnya'?'':'none';pl.oninput=()=>{r.picLain=pl.value};
+    sp.onchange=()=>{r.pic=sp.value;pl.style.display=r.pic==='Lainnya'?'':'none';if(r.pic==='Lainnya')pl.focus()};
+    const tg=document.createElement('input');tg.type='date';tg.value=r.tenggat;tg.setAttribute('aria-label','Tenggat keputusan '+(i+1));tg.title='Tenggat (boleh kosong)';tg.onchange=()=>{r.tenggat=tg.value};
+    const pr=document.createElement('select');pr.setAttribute('aria-label','Prioritas keputusan '+(i+1));
+    [['','Prioritas']].concat(TRK_PRI.map(p=>[p,p])).forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;pr.append(o)});
+    pr.value=r.prioritas;pr.onchange=()=>{r.prioritas=pr.value};
+    g.append(sp,tg,pr);
+    w.append(th,ta,g,pl);
+    if(r.kutipan){const kq=document.createElement('div');kq.className='kq';kq.textContent='Kutipan notula: "'+r.kutipan+'"';w.append(kq)}
+    box.append(w)});
+  if(!trkRows.length){const e=document.createElement('div');e.className='st';e.textContent='Belum ada baris. Tekan "＋ Tambah baris" untuk mengetik keputusan sendiri.';box.append(e)}
+}
+$('trkAdd').onclick=()=>{trkRows.push({on:true,keputusan:'',pic:'',picLain:'',tenggat:'',prioritas:'',kutipan:''});trkRender();const t=$('trkList').querySelectorAll('textarea');if(t.length)t[t.length-1].focus()};
+['trkClose','trkCancel'].forEach(id=>$(id).onclick=()=>closeDlg($('trkDlg')));
+async function trkPilah(teks){
+  const prompt=`Dari notula rapat berikut, ambil daftar KEPUTUSAN dan TINDAK LANJUT (tugas yang diberikan) yang benar-benar diputuskan atau ditugaskan di teks. Laporan, informasi, atau pendapat yang tidak diputuskan BUKAN keputusan.
+Keluarkan HANYA JSON ketat tanpa penjelasan dan tanpa blok kode, berbentuk:
+[{"keputusan":"...","pic":null,"tenggat":null,"prioritas":null,"kutipan":"..."}]
+Aturan:
+- "keputusan": kalimat singkat dan jelas tentang apa yang diputuskan atau harus dikerjakan.
+- "pic": isi HANYA jika teks jelas menyebut subbagian penanggung jawab, dan pilih persis salah satu dari: ${TRK_PIC.map(p=>'"'+p+'"').join(', ')}. Selain itu null.
+- "tenggat": isi HANYA jika teks jelas menyebut tanggal batas, format YYYY-MM-DD (tanggal rapat ${$('tgl').value||'tidak diketahui'}). Selain itu null.
+- "prioritas": isi HANYA jika teks jelas menyebut mendesak, segera, atau prioritas; pilih "Rendah", "Sedang", atau "Tinggi". Selain itu null.
+- "kutipan": SATU kalimat asli dari notula yang menjadi dasarnya, disalin persis huruf demi huruf, tanpa tanda # atau - di depannya.
+- Jangan mengarang. Jika tidak ada keputusan, keluarkan [].
+
+NOTULA:
+${teks}`;
+  return Trk.parseJson(await gemini(prompt))}
+$('trkBtn').onclick=async()=>{
+  const teks=$('out').value.trim();if(!teks)return;
+  if(!TRK_URL_RE.test(trkUrl())||!$('trkKode').value){openDlg($('settings'));$('trkSet').open=true;$('trkUrl').focus();toast('Isi URL Decision Tracker dan kode rahasia dulu.');return}
+  if(!$('tgl').value){toast('Isi tanggal rapat dulu.');return}
+  const t=trkSent()[trkKey()];
+  if(t&&!confirm('Notula ini sudah dikirim ke Decision Tracker pada '+new Date(t).toLocaleString('id-ID')+'. Kirim lagi sebagai kiriman baru?'))return;
+  trkId=(crypto.randomUUID?crypto.randomUUID():'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,12));
+  trkRows=[];trkRender();$('trkSendSt').textContent='';$('trkSend').disabled=false;openDlg($('trkDlg'));
+  if(!$('key').value.trim()){$('trkInfo').textContent='Tanpa API key Gemini, keputusan tidak dipilah otomatis. Ketik sendiri dengan "＋ Tambah baris".';return}
+  $('trkInfo').textContent='Gemini sedang memilah keputusan dari notula…';
+  try{const c=await trkPilah(teks),s=Trk.saring(c,teks);trkRows=s.ok;trkRender();
+    $('trkInfo').textContent=(s.ok.length?s.ok.length+' kandidat keputusan. Periksa, ubah, atau hapus centangnya.':'Tidak ada keputusan yang ditemukan. Tambahkan sendiri bila ada.')+(s.buang?' '+s.buang+' kandidat dibuang karena kutipannya tidak ada di notula.':'')}
+  catch(e){$('trkInfo').textContent='Pemilahan gagal ('+(e.message||e)+'). Ketik keputusan sendiri dengan "＋ Tambah baris".'}};
+$('trkSend').onclick=async()=>{
+  const st=$('trkSendSt'),nama=$('trkNama').value.trim();
+  if(!nama){st.textContent='Ketik nama pengirim.';$('trkNama').focus();return}
+  const jenisNm=(NAMES[$('jenis').value]||$('jenis').value).replace(/^Notula\s+/,'');
+  const p=Trk.payload(trkRows,{idKiriman:trkId,pengirim:nama,judul:$('judul').value.split('\n').map(s=>s.trim()).filter(Boolean).join(' '),tanggal:$('tgl').value,jenis:jenisNm});
+  if(!p.keputusan.length){st.textContent='Belum ada keputusan yang dicentang.';return}
+  if(p.keputusan.length>100){st.textContent='Maksimal 100 keputusan per kiriman.';return}
+  const key=trkKey();$('trkSend').disabled=true;st.textContent='Mengirim…';
+  try{const j=await trkPost(p);trkMark(key);closeDlg($('trkDlg'));
+    toast(j.duplikat?'Kiriman ini sudah tercatat sebelumnya.':(j.jumlah||p.keputusan.length)+' keputusan tercatat di Decision Tracker.')}
+  catch(e){if(e.antre){trkAntre(p,key);closeDlg($('trkDlg'));toast('Gagal terhubung. Kiriman disimpan; tekan "Coba kirim ulang" nanti.')}
+    else{st.textContent=e.message;$('trkSend').disabled=false}}};
+setInterval(()=>{$('trkBtn').disabled=!$('out').value.trim()},800);
+trkRetryUi();if(window.renderHist)renderHist();
 </script>
 </body>
 </html>

@@ -1,35 +1,35 @@
-# Decision Tracker KPU Kab. Hulu Sungai Tengah
+# Notula Rapat Otomatis · KPU Kabupaten Hulu Sungai Tengah
 
-## 1. Buat proyek Supabase
-1. Daftar di supabase.com, lalu buat project baru. Catat password database.
-2. Buka SQL Editor, tempel seluruh isi `supabase/schema.sql`, lalu klik Run.
-3. Buka Project Settings > API. Salin "Project URL" ke `SUPABASE_URL` dan "service_role" key ke `SUPABASE_SERVICE_ROLE_KEY`.
-   Service role key bersifat rahasia. Jangan pernah dimasukkan ke kode atau diberi awalan NEXT_PUBLIC.
+Aplikasi web satu halaman (PWA) untuk Humas KPU HST. Pilih jenis notula, rekam per pembicara, Gemini menyusun isi kolom *Kegiatan*, rapikan di pratinjau, lalu unduh **.docx** format kantor, cetak PDF, atau salin untuk WhatsApp.
 
-## 2. Siapkan API key Gemini
-Buat key di Google AI Studio, lalu isi `GEMINI_API_KEY`.
+- Buka aplikasi: https://kpuhstrendatin.github.io/notularapat/
+- Panduan bergambar: tombol **Panduan** di aplikasi (`panduan.html`)
 
-## 3. Jalankan di komputer
+## Berkas
+
+| Berkas | Isi |
+|---|---|
+| `index.html` | Seluruh aplikasi (HTML, CSS, JS, JSZip, dan templat docx tertanam). |
+| `panduan.html` | Panduan bergambar. |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA (bisa dipasang dan dipakai offline). |
+| `tracker/` | **Decision Tracker**: skrip Google Apps Script untuk mencatat keputusan rapat ke Google Sheet. Mulai dari [`tracker/PANDUAN.md`](tracker/PANDUAN.md). |
+| `CLAUDE.md`, `RENCANA-DECISION-TRACKER.md` | Catatan pengembangan. |
+
+## Decision Tracker
+
+Setelah notula selesai, tombol **Kirim ke Decision Tracker** mengirim keputusan dan tindak lanjut yang sudah diperiksa pengguna ke Google Sheet kantor, lewat Google Apps Script. Tanpa server, database, atau login. Langkah menyiapkan Sheet, kode rahasia, dan URL ada di [`tracker/PANDUAN.md`](tracker/PANDUAN.md).
+
+Uji logika skripnya (tanpa Google):
+
 ```
-cp .env.example .env.local     # isi nilainya
-npm install
-npm run dev
+node --test tracker/uji-code.js
 ```
-Buka http://localhost:3000.
 
-## 4. Simpan ke GitHub
-Salin isi folder ini ke repo GitHub yang sudah ada, lalu commit dan push.
-`.env.local` sudah diabaikan oleh `.gitignore`, jadi tidak ikut terunggah.
+## Keamanan
 
-## 5. Deploy ke Vercel
-1. Di Vercel, pilih Add New > Project, lalu impor repo GitHub tersebut.
-2. Di Settings > Environment Variables, isi empat variabel dari `.env.example`.
-3. Deploy. Setiap push ke GitHub akan otomatis memperbarui situs.
+- API key Gemini, URL Decision Tracker, dan kode rahasia ditempel pengguna di **Pengaturan** dan tersimpan di browser masing-masing. Jangan memasukkannya ke repo ini.
+- Audio dan transkrip tidak dikirim ke mana pun selain panggilan langsung ke Gemini dari browser pengguna.
 
-## Catatan keamanan fase awal
-- Halaman bisa diakses tanpa login. Route `/api/import` memanggil Gemini dan berbiaya, jadi perlu pembatasan akses sebelum dipakai luas.
-- Kolom "Nama pengubah" dicatat tetapi tidak diverifikasi, sesuai desain.
+## Berkas lama
 
-## Pembaruan: urutan rapat berdasarkan terakhir diupdate
-Jika project Supabase sudah dibuat sebelum pembaruan ini, jalankan sekali isi
-`supabase/migration_updated_at.sql` di SQL Editor. Tidak perlu menjalankan ulang `schema.sql`.
+Folder `app/`, `components/`, `lib/`, `supabase/`, dan berkas Next.js/Vercel di akar repo adalah percobaan Decision Tracker versi Next.js + Supabase yang tidak dipakai lagi. Aplikasi Notula tidak memakainya.

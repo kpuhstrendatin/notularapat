@@ -1,0 +1,407 @@
+/**
+ * Decision Tracker KPU Kabupaten Hulu Sungai Tengah
+ * Google Apps Script yang diikat ke Google Sheet (Extensions → Apps Script).
+ *
+ * Menerima kiriman keputusan rapat dari aplikasi Notula Otomatis (doPost),
+ * memeriksa kode rahasia, memvalidasi, lalu menulis ke lembar "Keputusan"
+ * dan mencatat jejak di lembar "Riwayat".
+ *
+ * Tidak ada kunci API, kode rahasia, atau URL di berkas ini.
+ * Kode rahasia diatur dari menu Sheet: Decision Tracker → Atur kode rahasia.
+ * Yang tersimpan hanya hash SHA-256-nya.
+ */
+
+const ZONA = 'Asia/Makassar';
+const LEMBAR = { KEP: 'Keputusan', RIW: 'Riwayat', ATUR: 'Pengaturan', RING: 'Ringkasan' };
+
+// Urutan kolom lembar Keputusan. Jangan digeser setelah dipakai; tambah di kanan saja.
+const KOLOM = ['ID', 'Tanggal Rapat', 'Jenis Rapat', 'Judul Rapat', 'Keputusan / Tindak Lanjut', 'PIC',
+  'Tenggat', 'Status', 'Prioritas', 'Catatan', 'Kutipan Notula', 'Dikirim Oleh', 'Dikirim Pada', 'ID Kiriman'];
+const KOL_RIW = ['Waktu', 'ID Keputusan', 'Aksi', 'Kolom', 'Nilai Lama', 'Nilai Baru', 'Oleh'];
+
+const STATUS = ['Belum Mulai', 'Berjalan', 'Selesai', 'Ditunda'];
+const PRIORITAS = ['Rendah', 'Sedang', 'Tinggi'];
+const PIC_BAWAAN = [
+  'Teknis Penyelenggaraan Pemilu dan Hukum',
+  'Sosialisasi, Pendidikan Pemilih, Partisipasi Masyarakat dan SDM',
+  'Perencanaan, Data dan Informasi',
+  'Keuangan, Umum dan Logistik',
+  'Lainnya'
+];
+
+const BATAS = {
+  MAKS_KEPUTUSAN: 100,   // per kiriman
+  MAKS_TEKS: 2000,       // karakter per sel; lebih dari ini dipotong
+  LAJU_JUMLAH: 20,       // kiriman per jendela
+  LAJU_DETIK: 600,       // 10 menit
+  SALAH_JEDA: 3,         // setelah 3 kode salah berturut-turut, tiap percobaan diberi jeda
+  SALAH_BLOKIR: 10       // setelah 10 kode salah, tolak sampai jendela habis
+};
+
+// Sel hash kode rahasia di lembar Pengaturan.
+const SEL_HASH = 'F2';
+
+/* =====================================================================
+ * BAGIAN 1. Logika murni (tanpa layanan Google) — diuji dengan Node.
+ * ===================================================================== */
+
+/** Membersihkan teks untuk satu sel: potong, rapikan, cegah formula injection. */
+function bersihkanSel_(nilai, maks) {
+  if (nilai === null || nilai === undefined) return '';
+  let s = String(nilai).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+  const n = maks || BATAS.MAKS_TEKS;
+  if (s.length > n) s = s.slice(0, n - 1) + '…';
+  if (/^[=+\-@]/.test(s)) s = "'" + s;   // dibaca sebagai teks, bukan rumus
+  return s;
+}
+
+/** 'YYYY-MM-DD' yang benar-benar tanggal valid → [y, m, d]; selain itu null. */
+function uraiTanggal_(s) {
+  if (typeof s !== 'string') return null;
+  const m = s.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1) return null;
+  const hari = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  if (d > hari) return null;
+  return [y, mo, d];
+}
+
+/**
+ * Memvalidasi kiriman (objek hasil JSON.parse). Melempar Error berbahasa Indonesia bila ditolak.
+ * opsi.pic: daftar PIC yang sah. Hasil: data bersih yang siap ditulis.
+ * Prinsip "tidak mengarang": PIC, Tenggat, Prioritas hanya diisi bila ada dan sah.
+ */
+function validasiKiriman_(data, opsi) {
+  opsi = opsi || {};
+  const daftarPic = opsi.pic || PIC_BAWAAN;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Data kiriman tidak sah.');
+  const id = data.idKiriman;
+  if (typeof id !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(id)) throw new Error('ID kiriman tidak sah.');
+  const r = data.rapat || {};
+  const judul = bersihkanSel_(r.judul, 500);
+  if (!judul) throw new Error('Judul rapat kosong.');
+  const tgl = uraiTanggal_(r.tanggal);
+  if (!tgl) throw new Error('Tanggal rapat tidak valid (format YYYY-MM-DD).');
+  const jenis = bersihkanSel_(r.jenis, 200);
+  const pengirim = bersihkanSel_(data.pengirim, 100);
+  if (!pengirim) throw new Error('Nama pengirim kosong.');
+  const daftar = data.keputusan;
+  if (!Array.isArray(daftar) || !daftar.length) throw new Error('Tidak ada keputusan yang dikirim.');
+  if (daftar.length > BATAS.MAKS_KEPUTUSAN) throw new Error('Terlalu banyak keputusan (maks. ' + BATAS.MAKS_KEPUTUSAN + ' per kiriman).');
+  const item = daftar.map(function (k, i) {
+    if (!k || typeof k !== 'object') throw new Error('Keputusan ke-' + (i + 1) + ' tidak sah.');
+    const isi = bersihkanSel_(k.keputusan);
+    if (!isi) throw new Error('Keputusan ke-' + (i + 1) + ' kosong.');
+    const pic = typeof k.pic === 'string' && daftarPic.indexOf(k.pic.trim()) >= 0 ? k.pic.trim() : '';
+    const pr = typeof k.prioritas === 'string' && PRIORITAS.indexOf(k.prioritas.trim()) >= 0 ? k.prioritas.trim() : '';
+    return {
+      keputusan: isi,
+      pic: pic,
+      tenggat: uraiTanggal_(k.tenggat),   // null bila kosong/tidak sah
+      prioritas: pr,
+      catatan: bersihkanSel_(k.catatan),
+      kutipan: bersihkanSel_(k.kutipan)
+    };
+  });
+  return { idKiriman: id, judul: judul, tanggal: tgl, jenis: jenis, pengirim: pengirim, item: item };
+}
+
+/** Nomor urut berikutnya: KPT-<tahun>-0001 dst. idLama = isi kolom ID yang sudah ada. */
+function buatId_(idLama, tahun, jumlah) {
+  let maks = 0;
+  const awalan = 'KPT-' + tahun + '-';
+  (idLama || []).forEach(function (v) {
+    const s = String(v || '');
+    if (s.indexOf(awalan) === 0) { const n = parseInt(s.slice(awalan.length), 10); if (n > maks) maks = n; }
+  });
+  const hasil = [];
+  for (let i = 1; i <= jumlah; i++) hasil.push(awalan + ('000' + (maks + i)).slice(-Math.max(4, String(maks + i).length)));
+  return hasil;
+}
+
+/** Apakah idKiriman sudah ada di kolom ID Kiriman. */
+function sudahAda_(daftarIdKiriman, id) {
+  return (daftarIdKiriman || []).some(function (v) { return String(v) === id; });
+}
+
+/** Perbandingan waktu-konstan dua string (untuk hash kode). */
+function samaKonstan_(a, b) {
+  a = String(a || ''); b = String(b || '');
+  let beda = a.length ^ b.length;
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) beda |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return beda === 0;
+}
+
+/** Byte (array angka bertanda, keluaran Utilities.computeDigest) → hex. */
+function keHex_(bytes) {
+  return bytes.map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
+}
+
+/** Susun baris untuk lembar Keputusan dan Riwayat. tglKe = fungsi [y,m,d] → Date. */
+function susunBaris_(bersih, ids, sekarang, tglKe) {
+  const kep = [], riw = [];
+  bersih.item.forEach(function (k, i) {
+    kep.push([ids[i], tglKe(bersih.tanggal), bersih.jenis, bersih.judul, k.keputusan, k.pic,
+      k.tenggat ? tglKe(k.tenggat) : '', 'Belum Mulai', k.prioritas, k.catatan, k.kutipan,
+      bersih.pengirim, sekarang, bersih.idKiriman]);
+    riw.push([sekarang, ids[i], 'dibuat', '', '', k.keputusan, bersih.pengirim + ' (lewat Notula Otomatis)']);
+  });
+  return { kep: kep, riw: riw };
+}
+
+/* =====================================================================
+ * BAGIAN 2. Web app
+ * ===================================================================== */
+
+function doPost(e) {
+  const kunci = LockService.getScriptLock();
+  try {
+    kunci.waitLock(15000);
+    periksaLaju_();
+    let data;
+    try { data = JSON.parse(e && e.postData ? e.postData.contents : ''); }
+    catch (_) { throw new Error('Data bukan JSON yang benar.'); }
+    periksaKode_(data && data.kode);                 // lempar galat jika salah
+    const hasil = simpanKiriman_(data);              // validasi + tulis + riwayat
+    return keluar_(Object.assign({ ok: true }, hasil));
+  } catch (err) {
+    return keluar_({ ok: false, galat: String((err && err.message) || err) });
+  } finally {
+    try { kunci.releaseLock(); } catch (_) {}
+  }
+}
+
+/** Uji koneksi, atau cek apakah sebuah kiriman sudah masuk: ?cek=<idKiriman> */
+function doGet(e) {
+  const cek = e && e.parameter && e.parameter.cek;
+  if (cek) {
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(cek)) return keluar_({ ok: false, galat: 'ID kiriman tidak sah.' });
+    const kep = lembar_(LEMBAR.KEP);
+    const ada = sudahAda_(nilaiKolom_(kep, KOLOM.indexOf('ID Kiriman') + 1), cek);
+    return keluar_({ ok: true, ada: ada });
+  }
+  return keluar_({ ok: true, layanan: 'Decision Tracker KPU HST' });
+}
+
+function keluar_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Pembatas laju: maks. 20 permintaan per 10 menit untuk seluruh layanan. */
+function periksaLaju_() {
+  const c = CacheService.getScriptCache();
+  const slot = 'laju_' + Math.floor(Date.now() / (BATAS.LAJU_DETIK * 1000));
+  const n = parseInt(c.get(slot) || '0', 10) + 1;
+  c.put(slot, String(n), BATAS.LAJU_DETIK);
+  if (n > BATAS.LAJU_JUMLAH) throw new Error('Terlalu banyak kiriman. Coba lagi dalam 10 menit.');
+}
+
+function periksaKode_(kode) {
+  const c = CacheService.getScriptCache();
+  const salah = parseInt(c.get('kode_salah') || '0', 10);
+  if (salah >= BATAS.SALAH_BLOKIR) throw new Error('Terlalu banyak kode salah. Coba lagi dalam 10 menit.');
+  if (salah >= BATAS.SALAH_JEDA) Utilities.sleep(Math.min(8000, 1000 * (salah - BATAS.SALAH_JEDA + 1)));
+  const tersimpan = String(lembar_(LEMBAR.ATUR).getRange(SEL_HASH).getValue() || '').trim();
+  if (!/^[0-9a-f]{64}$/.test(tersimpan)) throw new Error('Kode rahasia belum diatur di Sheet (menu Decision Tracker → Atur kode rahasia).');
+  const ok = typeof kode === 'string' && kode.length > 0 && kode.length <= 200 && samaKonstan_(hashKode_(kode), tersimpan);
+  if (!ok) {
+    c.put('kode_salah', String(salah + 1), BATAS.LAJU_DETIK);
+    throw new Error('Kode rahasia salah.');
+  }
+  c.remove('kode_salah');
+}
+
+function hashKode_(kode) {
+  return keHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, kode, Utilities.Charset.UTF_8));
+}
+
+function simpanKiriman_(data) {
+  const kep = lembar_(LEMBAR.KEP);
+  const riw = lembar_(LEMBAR.RIW);
+  const bersih = validasiKiriman_(data, { pic: daftarPic_() });
+  const kolIdKirim = KOLOM.indexOf('ID Kiriman') + 1;
+  if (sudahAda_(nilaiKolom_(kep, kolIdKirim), bersih.idKiriman)) return { duplikat: true, jumlah: 0 };
+
+  const sekarang = new Date();
+  const tahun = Utilities.formatDate(sekarang, ZONA, 'yyyy');
+  const ids = buatId_(nilaiKolom_(kep, 1), tahun, bersih.item.length);
+  const baris = susunBaris_(bersih, ids, sekarang, function (t) { return new Date(t[0], t[1] - 1, t[2]); });
+
+  // Satu tulisan massal per lembar, di dalam kunci.
+  const awal = kep.getLastRow() + 1;
+  kep.getRange(awal, 1, baris.kep.length, KOLOM.length).setValues(baris.kep);
+  riw.getRange(riw.getLastRow() + 1, 1, baris.riw.length, KOL_RIW.length).setValues(baris.riw);
+  return { duplikat: false, jumlah: baris.kep.length, id: ids };
+}
+
+/* =====================================================================
+ * BAGIAN 3. Penyiapan Sheet, menu, dan pencatat perubahan manual
+ * ===================================================================== */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Decision Tracker')
+    .addItem('Siapkan Sheet', 'siapkanSheet')
+    .addItem('Atur kode rahasia', 'aturKodeRahasia')
+    .addToUi();
+}
+
+/** Aman dijalankan berulang. Tidak menghapus data. */
+function siapkanSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.setSpreadsheetTimeZone(ZONA);
+
+  // Pengaturan
+  const atur = ss.getSheetByName(LEMBAR.ATUR) || ss.insertSheet(LEMBAR.ATUR);
+  if (!atur.getRange('A1').getValue()) {
+    atur.getRange('A1:C1').setValues([['PIC (Subbagian)', 'Status', 'Prioritas']]).setFontWeight('bold');
+    atur.getRange(2, 1, PIC_BAWAAN.length, 1).setValues(PIC_BAWAAN.map(function (v) { return [v]; }));
+    atur.getRange(2, 2, STATUS.length, 1).setValues(STATUS.map(function (v) { return [v]; }));
+    atur.getRange(2, 3, PRIORITAS.length, 1).setValues(PRIORITAS.map(function (v) { return [v]; }));
+    atur.getRange('E1:F1').setValues([['Kunci', 'Nilai']]).setFontWeight('bold');
+    atur.getRange('E2').setValue('Hash kode rahasia (SHA-256, diisi lewat menu)');
+    atur.getRange('E4').setValue('Daftar PIC boleh ditambah di kolom A (baris kosong di bawahnya). Jangan ketik kode rahasia di Sheet ini.');
+    atur.setColumnWidth(1, 380); atur.setColumnWidth(5, 320);
+  }
+
+  // Keputusan
+  const kep = ss.getSheetByName(LEMBAR.KEP) || ss.insertSheet(LEMBAR.KEP, 0);
+  pasangJudul_(kep, KOLOM);
+  const n = Math.max(kep.getMaxRows() - 1, 1);
+  const kol = function (nama) { return KOLOM.indexOf(nama) + 1; };
+  kep.getRange(2, kol('Status'), n, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInRange(atur.getRange('B2:B20'), true).setAllowInvalid(false).build());
+  kep.getRange(2, kol('Prioritas'), n, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInRange(atur.getRange('C2:C20'), true).setAllowInvalid(false).build());
+  kep.getRange(2, kol('PIC'), n, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInRange(atur.getRange('A2:A40'), true).setAllowInvalid(false).build());
+  kep.getRange(2, kol('Tanggal Rapat'), n, 1).setNumberFormat('dd/mm/yyyy');
+  kep.getRange(2, kol('Tenggat'), n, 1).setNumberFormat('dd/mm/yyyy');
+  kep.getRange(2, kol('Dikirim Pada'), n, 1).setNumberFormat('dd/mm/yyyy HH:mm');
+  [[kol('Keputusan / Tindak Lanjut'), 360], [kol('Kutipan Notula'), 300], [kol('Judul Rapat'), 240], [kol('Catatan'), 200]]
+    .forEach(function (p) { kep.setColumnWidth(p[0], p[1]); });
+
+  // Pemformatan bersyarat: ganti hanya aturan milik skrip ini.
+  const semua = kep.getRange(2, 1, n, KOLOM.length);
+  const G = String.fromCharCode(64 + kol('Tenggat')), H = String.fromCharCode(64 + kol('Status'));
+  const rumusMerah = '=AND($' + G + '2<>"",$' + G + '2<TODAY(),$' + H + '2<>"Selesai")';
+  const rumusHijau = '=$' + H + '2="Selesai"';
+  const lain = kep.getConditionalFormatRules().filter(function (r) {
+    const c = r.getBooleanCondition(); const v = c && c.getCriteriaValues();
+    return !(v && (v[0] === rumusMerah || v[0] === rumusHijau));
+  });
+  lain.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusHijau).setBackground('#dcefe0').setRanges([semua]).build());
+  lain.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusMerah).setBackground('#f8d7d7').setRanges([semua]).build());
+  kep.setConditionalFormatRules(lain);
+
+  // Riwayat (tambah-saja, dilindungi: hanya pemilik)
+  const riw = ss.getSheetByName(LEMBAR.RIW) || ss.insertSheet(LEMBAR.RIW);
+  pasangJudul_(riw, KOL_RIW);
+  riw.getRange(2, 1, Math.max(riw.getMaxRows() - 1, 1), 1).setNumberFormat('dd/mm/yyyy HH:mm:ss');
+  const ada = riw.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+  const lindung = ada.length ? ada[0] : riw.protect();
+  lindung.setDescription('Riwayat: hanya pemilik yang boleh mengubah');
+  const saya = Session.getEffectiveUser();
+  lindung.addEditor(saya);
+  lindung.removeEditors(lindung.getEditors().filter(function (u) { return u.getEmail() !== saya.getEmail(); }));
+  if (lindung.canDomainEdit()) lindung.setDomainEdit(false);
+
+  // Ringkasan (hanya rumus)
+  const ring = ss.getSheetByName(LEMBAR.RING) || ss.insertSheet(LEMBAR.RING);
+  if (!ring.getRange('A1').getValue()) {
+    const K = "'" + LEMBAR.KEP + "'!";
+    const rows = [['Ringkasan', ''], ['Status', 'Jumlah']];
+    STATUS.forEach(function (s) { rows.push([s, '=COUNTIF(' + K + H + '2:' + H + ',"' + s + '")']); });
+    rows.push(['Lewat tenggat (belum selesai)', '=COUNTIFS(' + K + G + '2:' + G + ',"<"&TODAY(),' + K + H + '2:' + H + ',"<>Selesai")']);
+    rows.push(['', ''], ['PIC', 'Jumlah']);
+    const P = String.fromCharCode(64 + kol('PIC'));
+    PIC_BAWAAN.forEach(function (p, i) { rows.push(['=' + "'" + LEMBAR.ATUR + "'!A" + (i + 2), '=COUNTIF(' + K + P + '2:' + P + ',A' + (rows.length + 1) + ')']); });
+    rows.push(['Belum ada PIC', '=COUNTIFS(' + K + 'A2:A,"<>",' + K + P + '2:' + P + ',"")']);
+    ring.getRange(1, 1, rows.length, 2).setValues(rows);
+    ring.getRange('A1').setFontWeight('bold').setFontSize(13);
+    ring.getRange('A2:B2').setFontWeight('bold');
+    ring.getRange(9, 1, 1, 2).setFontWeight('bold');
+    ring.setColumnWidth(1, 380);
+  }
+
+  // Pemicu onEdit terpasang (sekali saja)
+  const sudah = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'catatPerubahan'; });
+  if (!sudah) ScriptApp.newTrigger('catatPerubahan').forSpreadsheet(ss).onEdit().create();
+
+  try { SpreadsheetApp.getUi().alert('Sheet siap. Langkah berikutnya: menu Decision Tracker → Atur kode rahasia.'); } catch (_) {}
+}
+
+function pasangJudul_(sh, judul) {
+  const r = sh.getRange(1, 1, 1, judul.length);
+  const lama = r.getValues()[0];
+  if (lama.every(function (v) { return v === ''; })) r.setValues([judul]);
+  else if (lama.some(function (v, i) { return v !== judul[i]; })) {
+    throw new Error('Judul kolom lembar "' + sh.getName() + '" berbeda dari yang diharapkan. Periksa baris 1; jangan geser kolom yang sudah ada.');
+  }
+  r.setFontWeight('bold').setBackground('#7a1f2e').setFontColor('#ffffff');
+  sh.setFrozenRows(1);
+}
+
+/** Menu: Atur kode rahasia. Yang disimpan hanya hash SHA-256. */
+function aturKodeRahasia() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Atur kode rahasia', 'Ketik kode rahasia baru (minimal 12 karakter). Kode yang sama ditempel di Pengaturan aplikasi Notula. Kode tidak disimpan, hanya hash-nya.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const kode = r.getResponseText();
+  if (kode.length < 12) { ui.alert('Kode terlalu pendek. Minimal 12 karakter.'); return; }
+  const atur = lembar_(LEMBAR.ATUR);
+  atur.getRange(SEL_HASH).setValue(hashKode_(kode));
+  CacheService.getScriptCache().remove('kode_salah');
+  ui.alert('Kode rahasia tersimpan (sebagai hash). Tempel kode yang sama di aplikasi Notula: Pengaturan → Decision Tracker.');
+}
+
+/** Pemicu onEdit terpasang: mencatat perubahan manual di lembar Keputusan ke Riwayat. */
+function catatPerubahan(e) {
+  if (!e || !e.range) return;
+  const sh = e.range.getSheet();
+  if (sh.getName() !== LEMBAR.KEP || e.range.getRow() < 2) return;
+  const riw = lembar_(LEMBAR.RIW);
+  let oleh = '';
+  try { oleh = (e.user && e.user.getEmail && e.user.getEmail()) || ''; } catch (_) {}
+  oleh = oleh || '(tidak diketahui)';
+  const sekarang = new Date();
+  const r0 = e.range.getRow(), c0 = e.range.getColumn();
+  const nr = Math.min(e.range.getNumRows(), 50), nc = Math.min(e.range.getNumColumns(), KOLOM.length);
+  const nilai = sh.getRange(r0, c0, nr, nc).getDisplayValues();
+  const ids = sh.getRange(r0, 1, nr, 1).getDisplayValues();
+  const satu = e.range.getNumRows() === 1 && e.range.getNumColumns() === 1;
+  const baris = [];
+  for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
+    baris.push([sekarang, ids[i][0], 'diubah', KOLOM[c0 - 1 + j] || ('Kolom ' + (c0 + j)),
+      satu ? (e.oldValue === undefined ? '' : bersihkanSel_(e.oldValue)) : '(tidak tersedia)',
+      bersihkanSel_(nilai[i][j]), oleh]);
+  }
+  if (baris.length) riw.getRange(riw.getLastRow() + 1, 1, baris.length, KOL_RIW.length).setValues(baris);
+}
+
+/* ----- pembantu layanan ----- */
+
+function lembar_(nama) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nama);
+  if (!sh) throw new Error('Lembar "' + nama + '" belum ada. Jalankan menu Decision Tracker → Siapkan Sheet.');
+  return sh;
+}
+
+function nilaiKolom_(sh, kol) {
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, kol, n, 1).getValues().map(function (r) { return r[0]; });
+}
+
+function daftarPic_() {
+  const v = nilaiKolom_(lembar_(LEMBAR.ATUR), 1).map(function (x) { return String(x).trim(); }).filter(String);
+  return v.length ? v : PIC_BAWAAN;
+}
+
+/* Untuk pengujian Node (diabaikan oleh Apps Script). */
+if (typeof module !== 'undefined') {
+  module.exports = { bersihkanSel_, uraiTanggal_, validasiKiriman_, buatId_, sudahAda_, samaKonstan_, keHex_, susunBaris_,
+    doPost, doGet, KOLOM, KOL_RIW, PIC_BAWAAN, BATAS, catatPerubahan };
+}

@@ -1,0 +1,191 @@
+// Uji logika Code.gs tanpa Google. Jalankan: node --test tracker/uji-code.js
+// Layanan Google (SpreadsheetApp, CacheService, dst.) diganti tiruan sederhana di memori.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const crypto = require('crypto');
+// Larik dari konteks vm berbeda prototipe; bandingkan lewat JSON.
+const sama = (a, b, msg) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), msg);
+
+function muat(sheetAwal) {
+  const lembar = {};
+  function buatLembar(nama, baris) {
+    const data = baris.map(r => r.slice());
+    const sh = {
+      data,
+      getName: () => nama,
+      getLastRow: () => data.length,
+      getRange(a, c, nr, nc) {
+        if (typeof a === 'string') { // mis. 'F2'
+          const col = a.charCodeAt(0) - 64, row = +a.slice(1);
+          return sh.getRange(row, col, 1, 1);
+        }
+        const r0 = a, c0 = c, R = nr || 1, C = nc || 1;
+        return {
+          getValues: () => Array.from({ length: R }, (_, i) => Array.from({ length: C }, (_, j) => ((data[r0 - 1 + i] || [])[c0 - 1 + j] ?? ''))),
+          getValue: () => ((data[r0 - 1] || [])[c0 - 1] ?? ''),
+          setValue(v) { while (data.length < r0) data.push([]); data[r0 - 1][c0 - 1] = v; },
+          setValues(v) {
+            assert.strictEqual(v.length, R); v.forEach(row => assert.strictEqual(row.length, C));
+            v.forEach((row, i) => { while (data.length < r0 + i) data.push([]); row.forEach((x, j) => { data[r0 - 1 + i][c0 - 1 + j] = x; }); });
+            sh.tulisan = (sh.tulisan || 0) + 1;
+          }
+        };
+      }
+    };
+    return sh;
+  }
+  Object.entries(sheetAwal).forEach(([n, b]) => { lembar[n] = buatLembar(n, b); });
+  const cache = new Map();
+  const ctx = {
+    console,
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
+    Utilities: {
+      sleep() {},
+      DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+      computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)),
+      formatDate: (d, z, f) => String(d.getFullYear())
+    },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => lembar[n] || null }) },
+    module: { exports: {} }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
+  return { m: ctx.module.exports, lembar, cache };
+}
+
+const KODE = 'kode-rahasia-contoh-123';
+const HASH = crypto.createHash('sha256').update(KODE).digest('hex');
+
+function sheetBaru() {
+  const { KOLOM, KOL_RIW, PIC_BAWAAN } = muat({}).m;
+  const atur = [['PIC (Subbagian)', 'Status', 'Prioritas', '', 'Kunci', 'Nilai']];
+  PIC_BAWAAN.forEach((p, i) => { atur.push([p, '', '', '', '', i === 0 ? HASH : '']); });
+  return { Keputusan: [KOLOM.slice()], Riwayat: [KOL_RIW.slice()], Pengaturan: atur };
+}
+
+const kiriman = (over = {}) => Object.assign({
+  kode: KODE, idKiriman: 'a1b2c3d4-0000-4000-8000-000000000001', pengirim: 'Pengirim Contoh',
+  rapat: { judul: 'Rapat Contoh', tanggal: '2026-12-21', jenis: 'Rapat Lainnya' },
+  keputusan: [{ keputusan: 'Menyusun laporan contoh', pic: 'Perencanaan, Data dan Informasi', tenggat: '2026-12-31', prioritas: 'Tinggi', kutipan: 'Kutipan contoh.' }]
+}, over);
+
+const post = (m, body) => JSON.parse(m.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).s);
+
+test('pembersihan sel mencegah formula injection', () => {
+  const { m } = muat({});
+  for (const s of ['=HYPERLINK("x")', '+1', '-2+3', '@SUM(A1)', '  =1']) assert.ok(m.bersihkanSel_(s).startsWith("'"), s);
+  assert.strictEqual(m.bersihkanSel_('Biasa saja'), 'Biasa saja');
+  assert.strictEqual(m.bersihkanSel_(null), '');
+});
+
+test('teks sangat panjang dipotong ke 2000 karakter', () => {
+  const { m } = muat({});
+  const t = m.bersihkanSel_('x'.repeat(5000));
+  assert.strictEqual(t.length, 2000);
+  assert.ok(t.endsWith('…'));
+});
+
+test('tanggal tidak valid ditolak atau dikosongkan', () => {
+  const { m } = muat({});
+  sama(m.uraiTanggal_('2026-02-28'), [2026, 2, 28]);
+  for (const s of ['2026-02-30', '2026-13-01', '21/12/2026', '', null, 'besok', '2028-02-30']) assert.strictEqual(m.uraiTanggal_(s), null, String(s));
+  sama(m.uraiTanggal_('2028-02-29'), [2028, 2, 29]);
+  assert.throws(() => m.validasiKiriman_(kiriman({ rapat: { judul: 'R', tanggal: '2026-02-30' } })), /Tanggal rapat tidak valid/);
+  const v = m.validasiKiriman_(kiriman({ keputusan: [{ keputusan: 'A', tenggat: 'minggu depan' }] }));
+  assert.strictEqual(v.item[0].tenggat, null);
+});
+
+test('tidak mengarang: PIC/prioritas di luar daftar dikosongkan', () => {
+  const { m } = muat({});
+  const v = m.validasiKiriman_(kiriman({ keputusan: [{ keputusan: 'A', pic: 'Bagian Karangan', prioritas: 'Darurat' }] }));
+  assert.strictEqual(v.item[0].pic, '');
+  assert.strictEqual(v.item[0].prioritas, '');
+});
+
+test('pembuatan ID berurutan per tahun', () => {
+  const { m } = muat({});
+  sama(m.buatId_([], '2026', 2), ['KPT-2026-0001', 'KPT-2026-0002']);
+  sama(m.buatId_(['KPT-2026-0007', 'KPT-2025-0099', 'x'], '2026', 1), ['KPT-2026-0008']);
+  sama(m.buatId_(['KPT-2026-9999'], '2026', 1), ['KPT-2026-10000']);
+});
+
+test('perbandingan waktu-konstan', () => {
+  const { m } = muat({});
+  assert.ok(m.samaKonstan_('abc', 'abc'));
+  assert.ok(!m.samaKonstan_('abc', 'abd'));
+  assert.ok(!m.samaKonstan_('abc', 'abcd'));
+});
+
+test('doPost: kiriman sah tercatat dengan satu tulisan massal', () => {
+  const { m, lembar } = muat(sheetBaru());
+  const r = post(m, kiriman({ keputusan: [{ keputusan: '=1+1', pic: 'Lainnya' }, { keputusan: 'Kedua', prioritas: 'Sedang' }] }));
+  sama([r.ok, r.duplikat, r.jumlah], [true, false, 2]);
+  const kep = lembar.Keputusan.data;
+  assert.strictEqual(kep.length, 3);
+  assert.strictEqual(kep[1][0], 'KPT-2026-0001');
+  assert.strictEqual(kep[1][4], "'=1+1");
+  assert.strictEqual(kep[1][7], 'Belum Mulai');
+  assert.strictEqual(kep[2][8], 'Sedang');
+  assert.strictEqual(kep[2][13], 'a1b2c3d4-0000-4000-8000-000000000001');
+  assert.strictEqual(lembar.Keputusan.tulisan, 1);
+  assert.strictEqual(lembar.Riwayat.data.length, 3);
+  assert.strictEqual(lembar.Riwayat.data[1][2], 'dibuat');
+});
+
+test('doPost: kiriman duplikat tidak ditulis ulang', () => {
+  const { m, lembar } = muat(sheetBaru());
+  assert.strictEqual(post(m, kiriman()).jumlah, 1);
+  const r = post(m, kiriman());
+  sama([r.ok, r.duplikat], [true, true]);
+  assert.strictEqual(lembar.Keputusan.data.length, 2);
+  assert.strictEqual(JSON.parse(m.doGet({ parameter: { cek: 'a1b2c3d4-0000-4000-8000-000000000001' } }).s).ada, true);
+  assert.strictEqual(JSON.parse(m.doGet({ parameter: { cek: 'ffffffff-0000-4000-8000-000000000009' } }).s).ada, false);
+});
+
+test('doPost: kode salah ditolak, lalu diblokir setelah banyak percobaan', () => {
+  const { m, lembar, cache } = muat(sheetBaru());
+  const r = post(m, kiriman({ kode: 'salah' }));
+  sama([r.ok, r.galat], [false, 'Kode rahasia salah.']);
+  assert.strictEqual(lembar.Keputusan.data.length, 1);
+  for (let i = 0; i < 12; i++) post(m, kiriman({ kode: 'salah' }));
+  cache.forEach((v, k) => { if (k.startsWith('laju_')) cache.set(k, '0'); }); // jangan tertahan pembatas laju
+  assert.match(post(m, kiriman()).galat, /Terlalu banyak kode salah/);
+});
+
+test('doPost: JSON rusak dan kiriman tanpa kode', () => {
+  const { m } = muat(sheetBaru());
+  assert.strictEqual(post(m, '{bukan json').galat, 'Data bukan JSON yang benar.');
+  assert.strictEqual(post(m, kiriman({ kode: undefined })).galat, 'Kode rahasia salah.');
+});
+
+test('doPost: lebih dari 100 keputusan ditolak', () => {
+  const { m, lembar } = muat(sheetBaru());
+  const banyak = Array.from({ length: 101 }, (_, i) => ({ keputusan: 'K' + i }));
+  assert.match(post(m, kiriman({ keputusan: banyak })).galat, /Terlalu banyak keputusan/);
+  assert.strictEqual(lembar.Keputusan.data.length, 1);
+  const pas = Array.from({ length: 100 }, (_, i) => ({ keputusan: 'K' + i }));
+  assert.strictEqual(post(m, kiriman({ idKiriman: 'b1b2c3d4-0000-4000-8000-000000000002', keputusan: pas })).jumlah, 100);
+});
+
+test('doPost: pembatas laju 20 per 10 menit', () => {
+  const { m } = muat(sheetBaru());
+  let terakhir;
+  for (let i = 0; i < 21; i++) terakhir = post(m, kiriman({ idKiriman: 'c' + String(i).padStart(7, '0') + '-0000-4000-8000-000000000003' }));
+  assert.match(terakhir.galat, /Terlalu banyak kiriman/);
+});
+
+test('doPost: kode rahasia belum diatur', () => {
+  const s = sheetBaru(); s.Pengaturan[1][5] = '';
+  const { m } = muat(s);
+  assert.match(post(m, kiriman()).galat, /belum diatur/);
+});
+
+test('doGet tanpa parameter', () => {
+  const { m } = muat(sheetBaru());
+  sama(JSON.parse(m.doGet({ parameter: {} }).s), { ok: true, layanan: 'Decision Tracker KPU HST' });
+});
