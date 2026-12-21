@@ -301,3 +301,49 @@ test('Perhatian Bersama: jatah tanda baca terpisah, dashboard tetap jalan tanpa 
   for (let i = 0; i < 20; i++) post(m2, { aksi: 'tandaiBaca', kode: KODE, id: 'KPT-2026-0001', nama: 'Pegawai Contoh A' });
   assert.strictEqual(post(m2, kirimBersama()).ok, true);          // kiriman tidak terhalang
 });
+
+// ---- Ubah dan tambah keputusan dari dashboard ----
+test('ubah: hanya kolom yang berubah ditulis, tiap perubahan tercatat di Riwayat', () => {
+  const { m, lembar } = muat(sheetBersama());
+  post(m, kiriman());
+  const K = lembar.Keputusan.data, k = n => m.KOLOM.indexOf(n);
+  const riwAwal = lembar.Riwayat.data.length;
+  const j = post(m, { aksi: 'ubah', kode: KODE, id: 'KPT-2026-0001', nama: 'Pegawai Contoh B',
+    perubahan: { status: 'Berjalan', pic: 'Semua Subbag', tenggat: '2027-01-05', prioritas: 'Tinggi', catatan: '=JAHAT()', isi: 'Menyusun laporan contoh' } });
+  assert.strictEqual(j.ok, true, j.galat);
+  sama(j.kolom, ['Status', 'PIC', 'Tenggat', 'Catatan']);          // prioritas & isi tidak berubah
+  assert.strictEqual(K[1][k('Status')], 'Berjalan');
+  assert.strictEqual(K[1][k('PIC')], 'Semua Subbag');
+  assert.ok(K[1][k('Tenggat')] instanceof Date || typeof K[1][k('Tenggat')].getTime === 'function');
+  assert.strictEqual(K[1][k('Catatan')], "'=JAHAT()");
+  const baru = lembar.Riwayat.data.slice(riwAwal);
+  assert.strictEqual(baru.length, 4);
+  sama(baru[0].slice(1, 7), ['KPT-2026-0001', 'diubah', 'Status', 'Belum Mulai', 'Berjalan', 'Pegawai Contoh B (lewat dashboard)']);
+  sama(baru[2].slice(3, 6), ['Tenggat', '2026-12-31', '2027-01-05']);
+});
+
+test('ubah: permintaan tidak sah ditolak tanpa menulis', () => {
+  const { m, lembar } = muat(sheetBersama());
+  post(m, kiriman());
+  const salinan = JSON.stringify(lembar.Keputusan.data);
+  const coba = (b) => post(m, Object.assign({ aksi: 'ubah', kode: KODE, id: 'KPT-2026-0001', nama: 'Pegawai Contoh A' }, b)).galat;
+  assert.match(coba({ nama: 'Orang Luar', perubahan: { status: 'Selesai' } }), /daftar pegawai/);
+  assert.match(coba({ perubahan: { status: 'Hampir' } }), /Status tidak valid/);
+  assert.match(coba({ perubahan: { pic: 'Bagian Karangan' } }), /PIC tidak ada/);
+  assert.match(coba({ perubahan: { tenggat: '2026-02-30' } }), /Tenggat tidak valid/);
+  assert.match(coba({ perubahan: { isi: '   ' } }), /tidak boleh kosong/);
+  assert.match(coba({ perubahan: { ID: 'KPT-1' } }), /tidak boleh diubah/);
+  assert.match(coba({ perubahan: { status: 1 } }), /tidak sah/);
+  assert.match(coba({ id: 'KPT-2026-0099', perubahan: { status: 'Selesai' } }), /tidak ditemukan/);
+  assert.match(post(m, { aksi: 'ubah', kode: 'salah', id: 'KPT-2026-0001', nama: 'Pegawai Contoh A', perubahan: { status: 'Selesai' } }).galat, /Kode rahasia salah/);
+  assert.strictEqual(JSON.stringify(lembar.Keputusan.data), salinan);
+});
+
+test('tambah dari dashboard: kiriman biasa, Riwayat menyebut dashboard', () => {
+  const { m, lembar } = muat(sheetBersama());
+  const j = post(m, kiriman({ sumber: 'dashboard', pengirim: 'Pegawai Contoh A' }));
+  assert.strictEqual(j.ok, true, j.galat);
+  assert.strictEqual(lembar.Riwayat.data[1][6], 'Pegawai Contoh A (lewat dashboard)');
+  post(m, kiriman({ idKiriman: 'a1b2c3d4-0000-4000-8000-000000000002' }));
+  assert.strictEqual(lembar.Riwayat.data[2][6], 'Pengirim Contoh (lewat Notula Otomatis)');
+});

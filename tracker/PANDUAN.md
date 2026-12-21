@@ -82,8 +82,15 @@ Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pen
 
 - Di browser yang sudah diisi URL dan kode di aplikasi Notula, dashboard langsung tersambung. Di perangkat lain, isi lewat menu **Sambungan** di dashboard.
 - Isinya: ringkasan hari ini (terlambat, jatuh tempo 3 hari, tanpa PIC), kartu angka per status, progres per subbag dan per notula, tenggat 7 hari, daftar keputusan yang bisa dicari dan disaring, serta 100 riwayat perubahan terbaru.
-- Dashboard tidak mengubah keputusan (kecuali tanda *Sudah saya baca*, lihat bagian 9). Ubah status, PIC, dan tenggat langsung di Sheet, lalu tekan **Muat ulang**. Data dimuat ulang otomatis tiap 5 menit selama halaman terbuka.
+- Dashboard bisa mengubah dan menambah keputusan (bagian 9a) serta mencatat tanda *Sudah saya baca* (bagian 9). Ubah juga bisa langsung di Sheet: ubah status, PIC, dan tenggat langsung di Sheet, lalu tekan **Muat ulang**. Data dimuat ulang otomatis tiap 5 menit selama halaman terbuka.
 - Siapa pun yang memegang URL dan kode rahasia bisa membaca **semua** keputusan di Sheet lewat dashboard. Bagikan keduanya hanya kepada staf yang berwenang.
+
+## 9a. Ubah dan tambah keputusan dari dashboard
+
+- **Ubah:** di menu **Daftar Keputusan**, tekan **Ubah** pada sebuah keputusan. Yang bisa diubah: isi keputusan, Status, PIC, Tenggat, Prioritas, dan Catatan. Pilih **Nama Anda**, lalu **Simpan perubahan**. Setiap kolom yang berubah dicatat di lembar Riwayat dengan nilai lama, nilai baru, dan "*nama* (lewat dashboard)".
+- **Tambah:** tekan **Tambah keputusan**. Pilih rapat yang sudah ada atau **Rapat baru…** (judul, tanggal, jenis), isi satu atau beberapa keputusan, pilih nama, lalu **Simpan ke Sheet**. Masuk sebagai kiriman biasa (ID KPT berikutnya, status Belum Mulai).
+- Nama dipilih dari daftar pegawai (Pengaturan, kolom J) dan **tidak diverifikasi**. Siapa pun yang memegang URL dan kode bisa mengubah keputusan. Bagikan hanya kepada staf yang berwenang.
+- ID, tanggal rapat, judul rapat, dan kutipan tidak bisa diubah dari dashboard. Ubah langsung di Sheet bila perlu.
 
 ## 9. Perhatian Bersama (wajib dibaca seluruh pegawai)
 
@@ -125,6 +132,7 @@ Batasan: nama hanya dipilih dari daftar dan **tidak diverifikasi**; siapa pun ya
 | Terlalu banyak kiriman. | Batas 20 kiriman per 10 menit. Tunggu sebentar. |
 | Dashboard terlalu sering dimuat ulang. | Batas 60 kali muat per 10 menit untuk semua pengguna dashboard. Tunggu beberapa menit. |
 | Code.gs di Sheet belum mendukung Perhatian Bersama. | Tempel ulang Code.gs, jalankan Siapkan Sheet, lalu buat *New version* (lihat bagian 9). |
+| Kolom "…" tidak boleh diubah dari dashboard. | Hanya isi, Status, PIC, Tenggat, Prioritas, dan Catatan yang bisa diubah dari dashboard. Kolom lain diubah di Sheet. |
 | Nama tidak ada di daftar pegawai. | Tambahkan nama itu di lembar Pengaturan, kolom J, lalu muat ulang dashboard. |
 | Code.gs di Sheet belum versi dashboard. | Perbarui Code.gs dan buat *New version* (lihat bagian 8). |
 

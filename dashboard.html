@@ -21,7 +21,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:inherit}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 /* Header */
@@ -150,6 +150,27 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .item{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--s0);border-radius:16px;padding:14px 16px;box-shadow:var(--sh)}
 .item.is-late{border-left-color:var(--late)}
 .item .hd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.item .hd .ed{margin-left:auto;padding:5px 11px;font-size:.82rem}
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tbar h2{margin:0}
+/* dialog ubah / tambah */
+dialog.dlg{border:0;border-radius:20px;padding:0;width:min(660px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--card);color:var(--tx);box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
+dialog.dlg::backdrop{background:rgba(20,8,10,.55)}
+.dlg form{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
+.dlg .dh{padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dlg .dh h2{margin:0;font-size:1.1rem}
+.dlg .db{padding:16px 20px;overflow:auto;display:grid;gap:12px}
+.dlg .df{padding:12px 20px;border-top:1px solid var(--bd);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.dlg label{display:grid;gap:5px;font-size:.84rem;font-weight:600;color:var(--mut)}
+.dlg .fld{width:100%;color:var(--tx)}
+.dlg textarea.fld,.dlg input.fld{padding:9px 12px;resize:vertical}
+.dlg .g2f{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.dlg .g2f{grid-template-columns:1fr}}
+.dlg .krow{border:1px solid var(--bd);border-radius:14px;padding:12px;display:grid;gap:10px;background:var(--bg2)}
+.dlg .krow .kh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.86rem}
+.dlg .err{color:var(--late);font-weight:600;font-size:.86rem;margin:0 auto 0 0}
+.dlg .hint{font-size:.8rem;color:var(--mut);margin:0}
+.x{border:0;background:none;font-size:1.4rem;line-height:1;cursor:pointer;color:var(--mut);padding:4px 8px;border-radius:8px}.x:hover{background:var(--acs)}
 .item .isi{margin:8px 0 6px;font-weight:600;font-size:.98rem;white-space:pre-wrap;word-break:break-word}
 .item .meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.82rem;color:var(--mut)}
 .item .meta b{color:var(--tx);font-weight:600}
@@ -213,7 +234,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
       <button type="button" data-v="riwayat"><svg class="ico"><use href="#i-hist"/></svg>Riwayat</button>
       <button type="button" data-v="atur"><svg class="ico"><use href="#i-gear"/></svg>Sambungan</button>
     </nav>
-    <div class="note" role="note"><svg class="ico"><use href="#i-warn"/></svg><div><b>Hampir baca saja.</b> Data diambil dari Google Sheet kantor. Status dan PIC diubah langsung di Sheet; dashboard hanya mencatat tanda <i>Sudah saya baca</i> untuk Perhatian Bersama. Nama dipilih, tidak diverifikasi. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia.</div></div>
+    <div class="note" role="note"><svg class="ico"><use href="#i-warn"/></svg><div><b>Perubahan tercatat.</b> Data diambil dari Google Sheet kantor. Ubah, tambah, dan tanda <i>Sudah saya baca</i> dicatat di Sheet dengan nama yang Anda pilih; nama tidak diverifikasi. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia.</div></div>
   </div>
 </header>
 
@@ -227,6 +248,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 
   <section class="view stack" id="v-daftar" aria-label="Daftar keputusan" hidden>
     <div class="card">
+      <div class="tbar"><h2>Daftar keputusan</h2><button class="btn p" id="addBtn" type="button"><svg class="ico"><use href="#i-list"/></svg>Tambah keputusan</button></div>
       <div class="tools">
         <input class="q" id="fQ" type="search" placeholder="Cari keputusan, rapat, ID, catatan…" aria-label="Cari">
         <select id="fS" aria-label="Status"></select>
@@ -499,6 +521,108 @@ function renderDash(){
     el('section',{class:'card'},el('h2',null,'Terbaru dikirim'),tb.length?el('ul',{class:'mini'},tb.map(d=>miniItem(d,chipStatus(d.status)))):el('p',{class:'empty'},'Belum ada keputusan.'))));
 }
 
+// ---- ubah dan tambah keputusan ----
+const PRI=['Rendah','Sedang','Tinggi'];
+function daftarPicDash(){const s=new Set((DATA&&DATA.pic)||[]);if(DATA)DATA.keputusan.forEach(d=>{if(d.pic)s.add(d.pic)});return [...s]}
+function pilihNama(){
+  const peg=pegawai();
+  return el('label',null,'Nama Anda (dicatat di Riwayat)',
+    el('select',{class:'fld',required:true,onchange:e=>{namaSaya=e.target.value;S('trkDashNama',namaSaya)}},
+      el('option',{value:''},peg.length?'Pilih nama…':'Daftar pegawai kosong (Pengaturan, kolom J)'),peg.map(n=>el('option',{value:n,selected:n===namaSah()},n))));
+}
+function selek(opsi,nilai,attr){return el('select',Object.assign({class:'fld'},attr||{}),opsi.map(([v,t])=>el('option',{value:v,selected:v===nilai},t)))}
+function bukaDialog(judul,isi,simpanTeks,onSimpan){
+  const dl=el('dialog',{class:'dlg','aria-label':judul});
+  const err=el('p',{class:'err',role:'alert'});
+  const tSimpan=el('button',{class:'btn p',type:'submit'},simpanTeks);
+  const f=el('form',{method:'dialog',novalidate:true},
+    el('div',{class:'dh'},el('h2',null,judul),el('button',{class:'x',type:'button','aria-label':'Tutup',onclick:()=>dl.close()},'×')),
+    el('div',{class:'db'},isi),
+    el('div',{class:'df'},err,el('button',{class:'btn',type:'button',onclick:()=>dl.close()},'Batal'),tSimpan));
+  f.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';
+    if(!namaSah()){err.textContent='Pilih nama Anda dulu.';return}
+    tSimpan.disabled=true;const lama=tSimpan.textContent;tSimpan.textContent='Menyimpan…';
+    try{await onSimpan(f);dl.close()}catch(x){err.textContent=x.message||String(x)}
+    finally{tSimpan.disabled=false;tSimpan.textContent=lama}});
+  dl.addEventListener('close',()=>dl.remove());
+  dl.append(f);document.body.append(dl);dl.showModal();
+  const first=f.querySelector('.db select:not([value]),.db textarea,.db input,.db select');if(first)first.focus();
+}
+async function kirimSheet(body){
+  const c=cfg();
+  if(!URL_RE.test(c.url)||!c.kode)throw new Error('Dashboard belum tersambung. Buka menu Sambungan.');
+  let r;
+  try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({kode:c.kode},body)),redirect:'follow',cache:'no-store'})}
+  catch(e){throw new Error('Tidak bisa terhubung ke Google Sheet. Periksa internet, lalu coba lagi.')}
+  let j;try{j=await r.json()}catch(e){throw new Error('Jawaban Sheet tidak terbaca. Muat ulang dashboard untuk melihat apakah perubahan sudah masuk.')}
+  if(j&&!j.ok&&/ID kiriman tidak sah/.test(j.galat||'')&&body.aksi)throw new Error('Code.gs di Sheet belum mendukung fitur ini. Perbarui Code.gs dan buat versi deploy baru.');
+  if(!j||!j.ok)throw new Error(j&&j.galat?j.galat:'Ditolak oleh Sheet.');
+  return j;
+}
+function bukaUbah(id){
+  const d=DATA&&DATA.keputusan.find(x=>x.id===id);if(!d)return;
+  const picOps=[['','Belum ditentukan']].concat(daftarPicDash().map(p=>[p,p]));
+  const stOps=[...new Set(ST.concat(d.status||[]))].map(s=>[s,s]);
+  const isi=el('textarea',{class:'fld',name:'isi',rows:'3',required:true,maxlength:'2000'},d.isi);
+  const pic=selek(picOps,d.pic,{name:'pic'}),st=selek(stOps,d.status||'Belum Mulai',{name:'status'});
+  const tg=el('input',{class:'fld',type:'date',name:'tenggat',value:d.tenggat||''});
+  const pr=selek([['','-']].concat(PRI.map(p=>[p,p])),d.prioritas,{name:'prioritas'});
+  const ct=el('textarea',{class:'fld',name:'catatan',rows:'2',maxlength:'2000'},d.catatan||'');
+  bukaDialog('Ubah '+d.id,[
+    el('p',{class:'hint'},'Rapat: '+[d.judul,fmtTgl(d.tglRapat)].filter(Boolean).join(', ')),
+    el('label',null,'Keputusan / tindak lanjut',isi),
+    el('div',{class:'g2f'},el('label',null,'Status',st),el('label',null,'PIC',pic)),
+    el('div',{class:'g2f'},el('label',null,'Tenggat',tg),el('label',null,'Prioritas',pr)),
+    el('label',null,'Catatan',ct),
+    pilihNama()],'Simpan perubahan',async()=>{
+      const baru={isi:isi.value.trim(),status:st.value,pic:pic.value,tenggat:tg.value,prioritas:pr.value,catatan:ct.value.trim()};
+      if(!baru.isi)throw new Error('Isi keputusan tidak boleh kosong.');
+      const perubahan={};Object.keys(baru).forEach(k=>{if(baru[k]!==String(d[k]||'').trim())perubahan[k]=baru[k]});
+      if(!Object.keys(perubahan).length)return;
+      const j=await kirimSheet({aksi:'ubah',id:d.id,nama:namaSah(),perubahan});
+      say(j.jumlah?d.id+' diubah: '+(j.kolom||[]).join(', ')+'.':'Tidak ada yang berubah.');
+      await muat();
+    });
+}
+function bukaTambah(){
+  if(!DATA){say('Data belum dimuat.');return}
+  const rapat=new Map();DATA.keputusan.forEach(d=>{if(!d.judul)return;const k=d.judul+'|'+(d.tglRapat||'');if(!rapat.has(k))rapat.set(k,{judul:d.judul,tgl:d.tglRapat||'',jenis:d.jenis||''})});
+  const daftarR=[...rapat.values()].sort((a,b)=>b.tgl.localeCompare(a.tgl)).slice(0,50);
+  const pilR=selek([['@baru','Rapat baru…']].concat(daftarR.map((r,i)=>[String(i),r.judul+(r.tgl?' ('+fmtTgl(r.tgl)+')':'')])),daftarR.length?'0':'@baru',{'aria-label':'Rapat'});
+  const jd=el('input',{class:'fld',type:'text',maxlength:'500',placeholder:'Judul rapat'}),tgR=el('input',{class:'fld',type:'date',value:HARI}),jn=el('input',{class:'fld',type:'text',maxlength:'200',placeholder:'mis. Rapat Lainnya'});
+  const baruBox=el('div',{class:'g2f'},el('label',{style:'grid-column:1/-1'},'Judul rapat',jd),el('label',null,'Tanggal rapat',tgR),el('label',null,'Jenis rapat',jn));
+  const sinkR=()=>{baruBox.hidden=pilR.value!=='@baru'};pilR.onchange=sinkR;sinkR();
+  const rows=el('div',{style:'display:grid;gap:10px'});
+  const picOps=[['','Belum ditentukan']].concat(daftarPicDash().map(p=>[p,p]));
+  const tambahBaris=()=>{
+    const r=el('div',{class:'krow'});
+    const hapus=el('button',{class:'x',type:'button','aria-label':'Hapus baris',onclick:()=>{r.remove();nomori()}},'×');
+    r.append(el('div',{class:'kh'},el('span',{class:'nm'}),hapus),
+      el('label',null,'Keputusan / tindak lanjut',el('textarea',{class:'fld',rows:'2',maxlength:'2000','data-k':'keputusan'})),
+      el('div',{class:'g2f'},el('label',null,'PIC',selek(picOps,'',{'data-k':'pic'})),el('label',null,'Tenggat',el('input',{class:'fld',type:'date','data-k':'tenggat'}))),
+      el('label',null,'Prioritas',selek([['','-']].concat(PRI.map(p=>[p,p])),'',{'data-k':'prioritas'})));
+    rows.append(r);nomori();const t=r.querySelector('textarea');if(t)t.focus();
+  };
+  const nomori=()=>{const rs=[...rows.children];rs.forEach((r,i)=>{r.querySelector('.nm').textContent='Keputusan '+(i+1);r.querySelector('.x').hidden=rs.length<2})};
+  tambahBaris();
+  bukaDialog('Tambah keputusan',[
+    el('label',null,'Rapat',pilR),baruBox,rows,
+    el('p',null,el('button',{class:'btn',type:'button',onclick:tambahBaris},'+ Tambah baris')),
+    pilihNama(),
+    el('p',{class:'hint'},'Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia.')],'Simpan ke Sheet',async()=>{
+      let r0;
+      if(pilR.value==='@baru'){r0={judul:jd.value.trim(),tanggal:tgR.value,jenis:jn.value.trim()};if(!r0.judul)throw new Error('Isi judul rapat.');if(!r0.tanggal)throw new Error('Isi tanggal rapat.')}
+      else{const x=daftarR[+pilR.value];r0={judul:x.judul,tanggal:x.tgl,jenis:x.jenis};if(!r0.tanggal)throw new Error('Rapat ini tidak punya tanggal. Pilih Rapat baru.')}
+      const kep=[...rows.children].map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(f=>{o[f.dataset.k]=f.value.trim()});return o}).filter(o=>o.keputusan);
+      if(!kep.length)throw new Error('Isi minimal satu keputusan.');
+      const idK=(crypto.randomUUID?crypto.randomUUID():'dash-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10));
+      const j=await kirimSheet({idKiriman:idK,pengirim:namaSah(),sumber:'dashboard',rapat:r0,keputusan:kep});
+      say(j.jumlah+' keputusan ditambahkan'+(j.id&&j.id.length?': '+j.id.join(', '):'')+'.');
+      await muat();
+    });
+}
+$('addBtn').onclick=bukaTambah;
+
 // ---- daftar keputusan ----
 function syncLF(){
   const all=DATA?DATA.keputusan:[];
@@ -526,14 +650,15 @@ function renderList(){
   if(LF.o==='tenggat')a.sort((x,y)=>((x.status==='Selesai')-(y.status==='Selesai'))||(x.tenggat||z).localeCompare(y.tenggat||z)||x.id.localeCompare(y.id));
   else if(LF.o==='baru')a.sort((x,y)=>(y.dikirim||'').localeCompare(x.dikirim||'')||y.id.localeCompare(x.id));
   else a.sort((x,y)=>(y.tglRapat||'').localeCompare(x.tglRapat||'')||x.id.localeCompare(y.id));
-  $('cnt').textContent=a.length+' dari '+DATA.keputusan.length+' keputusan'+(DATA.sheetUrl?'. Ubah status, PIC, atau tenggat langsung di Sheet.':'.');
+  $('cnt').textContent=a.length+' dari '+DATA.keputusan.length+' keputusan. Tekan Ubah untuk mengubah status, PIC, atau tenggat.';
   if(DATA.sheetUrl&&!$('cnt').querySelector('a')){$('cnt').append(' ',el('a',{href:DATA.sheetUrl,target:'_blank',rel:'noopener'},'Buka Sheet'))}
   const frag=document.createDocumentFragment();
   a.slice(0,500).forEach(d=>{
     const lt=telat(d);
     frag.append(el('article',{class:'item'+(lt?' is-late':''),'data-id':d.id,style:lt?null:'border-left-color:'+(SC[d.status]||'var(--s0)')},
       el('div',{class:'hd'},el('span',{class:'chip id plain'},d.id),chipStatus(d.status),lt?el('span',{class:'chip late'},'Terlambat '+(-selisih(d.tenggat))+' hari'):null,
-        d.prioritas?el('span',{class:'chip plain',style:'background:var(--bg2);border:1px solid var(--bd)'},'Prioritas '+d.prioritas):null),
+        d.prioritas?el('span',{class:'chip plain',style:'background:var(--bg2);border:1px solid var(--bd)'},'Prioritas '+d.prioritas):null,
+        el('button',{class:'btn ed',type:'button','aria-label':'Ubah '+d.id,onclick:()=>bukaUbah(d.id)},'Ubah')),
       el('p',{class:'isi'},d.isi),
       el('div',{class:'meta'},
         el('span',null,'PIC: ',el('b',null,d.pic||'belum ditentukan')),
