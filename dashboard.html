@@ -195,6 +195,8 @@ dialog.dlg::backdrop{background:rgba(20,8,10,.55)}
 @media print{.toast{display:none}}
 .item blockquote{margin:6px 0 0;padding:6px 12px;border-left:3px solid var(--bd);color:var(--mut);font-style:italic;white-space:pre-wrap}
 .item.flash{animation:fl 1.6s ease}
+#reload.busy{cursor:progress;opacity:.85}#reload.busy .ico{animation:putar .9s linear infinite}
+@keyframes putar{to{transform:rotate(360deg)}}
 @keyframes fl{0%,40%{box-shadow:0 0 0 4px var(--ring)}}
 /* Laporan */
 .lapc .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
@@ -425,10 +427,10 @@ const LF={q:'',s:'',p:'',o:'tenggat'};
 
 function cfg(){return {url:L('trkUrl','').trim(),kode:L('trkKode','')}}
 
-async function muat(){
+async function muat(manual){manual=manual===true;
   const c=cfg();
   if(!URL_RE.test(c.url)||!c.kode){tampil('atur');$('cMsg').textContent='Isi URL dan kode rahasia dulu.';renderDash();return}
-  if(sedang)return;sedang=true;$('reload').disabled=true;say('Memuat data…');
+  if(sedang)return;sedang=true;const rb=$('reload');rb.disabled=true;rb.classList.add('busy');rb.querySelector('.tx').textContent='Memuat…';say('Memuat data…');
   if(!DATA)renderDash();
   try{
     let r;
@@ -439,13 +441,15 @@ async function muat(){
     if(!Array.isArray(j.keputusan))throw new Error('Code.gs di Sheet belum versi dashboard. Perbarui Code.gs lalu buat New version di Manage deployments.');
     DATA=j;if(/^\d{4}-\d{2}-\d{2}$/.test(j.hariIni||''))HARI=j.hariIni;muatPada=new Date();
     $('alert').hidden=true;say(j.keputusan.length+' keputusan dimuat.');renderAll();
+    if(manual)toast('✓ Data diperbarui · '+j.keputusan.length+' keputusan · '+muatPada.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));
   }catch(e){
     sedang=false;
     const m=e.message||String(e);
     if(/ID kiriman tidak sah/.test(m)){showErr('Code.gs di Sheet belum versi dashboard. Perbarui Code.gs lalu buat New version di Manage deployments.')}
     else showErr(m);
+    if(manual)toast('Gagal memuat: '+m);
     if(!DATA)renderDash();
-  }finally{sedang=false;$('reload').disabled=false}
+  }finally{sedang=false;const rb=$('reload');rb.disabled=false;rb.classList.remove('busy');rb.querySelector('.tx').textContent='Muat ulang'}
 }
 function showErr(m){$('alertTx').textContent=m;$('alert').hidden=false;$('cMsg').textContent=m;$('cMsg').className='msg err';say(m)}
 
@@ -462,7 +466,7 @@ function tampil(v,opsi){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>tampil(b.dataset.v));
-$('reload').onclick=muat;
+$('reload').onclick=()=>muat(true);
 const noteSet=off=>{$('note').hidden=off;S('trkDashNoteOff',off?'1':'')};
 $('note').hidden=L('trkDashNoteOff','')==='1';
 $('noteX').onclick=()=>noteSet(true);$('noteOn').onclick=()=>noteSet(false);
