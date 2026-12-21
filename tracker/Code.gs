@@ -182,6 +182,8 @@ function susunDaftar_(kep, riw, fmt) {
     return String(v || '').trim();
   };
   const t = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };
+  // Nilai lama/baru di Riwayat: sel yang terbaca sebagai tanggal ditampilkan YYYY-MM-DD (bukan teks tanggal panjang).
+  const nilaiRiw = function (v) { return (v instanceof Date || (v && typeof v.getTime === 'function')) ? tgl(v) : t(v); };
   const k = function (nama) { return KOLOM.indexOf(nama); };
   const daftar = kep.filter(function (r) { return t(r[0]) && t(r[k('Keputusan / Tindak Lanjut')]); })
     .slice(-BATAS.BACA_BARIS)
@@ -194,7 +196,7 @@ function susunDaftar_(kep, riw, fmt) {
       };
     });
   const riwayat = riw.filter(function (r) { return t(r[1]) || t(r[2]); }).slice(-BATAS.BACA_RIWAYAT).reverse()
-    .map(function (r) { return { waktu: wkt(r[0]), id: t(r[1]), aksi: t(r[2]), kolom: t(r[3]), lama: t(r[4]), baru: t(r[5]), oleh: t(r[6]) }; });
+    .map(function (r) { return { waktu: wkt(r[0]), id: t(r[1]), aksi: t(r[2]), kolom: t(r[3]), lama: nilaiRiw(r[4]), baru: nilaiRiw(r[5]), oleh: t(r[6]) }; });
   return { keputusan: daftar, riwayat: riwayat };
 }
 
@@ -425,7 +427,10 @@ function simpanUbah_(data) {
     const v = Array.isArray(u.nilai) ? new Date(u.nilai[0], u.nilai[1] - 1, u.nilai[2]) : u.nilai;
     kep.getRange(b.baris + 2, KOLOM.indexOf(u.kolom) + 1).setValue(v);
   });
-  riw.getRange(riw.getLastRow() + 1, 1, b.ubah.length, KOL_RIW.length).setValues(b.ubah.map(function (u) {
+  const awalRiw = riw.getLastRow() + 1;
+  // Kolom Nilai Lama/Baru sebagai teks biasa, agar "2026-12-28" tidak diubah Sheet menjadi tanggal.
+  riw.getRange(awalRiw, 5, b.ubah.length, 2).setNumberFormat('@');
+  riw.getRange(awalRiw, 1, b.ubah.length, KOL_RIW.length).setValues(b.ubah.map(function (u) {
     return [sekarang, b.id, 'diubah', u.kolom, bersihkanSel_(u.lama), bersihkanSel_(u.baru), b.nama + ' (lewat dashboard)'];
   }));
   return { id: b.id, jumlah: b.ubah.length, kolom: b.ubah.map(function (u) { return u.kolom; }) };

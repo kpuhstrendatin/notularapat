@@ -27,6 +27,7 @@ function muat(sheetAwal) {
           getValues: () => Array.from({ length: R }, (_, i) => Array.from({ length: C }, (_, j) => ((data[r0 - 1 + i] || [])[c0 - 1 + j] ?? ''))),
           getValue: () => ((data[r0 - 1] || [])[c0 - 1] ?? ''),
           setValue(v) { while (data.length < r0) data.push([]); data[r0 - 1][c0 - 1] = v; },
+          setNumberFormat(f) { sh.formatTeks = (sh.formatTeks || []).concat([[r0, c0, R, C, f]]); return this; },
           setValues(v) {
             assert.strictEqual(v.length, R); v.forEach(row => assert.strictEqual(row.length, C));
             v.forEach((row, i) => { while (data.length < r0 + i) data.push([]); row.forEach((x, j) => { data[r0 - 1 + i][c0 - 1 + j] = x; }); });
@@ -320,6 +321,15 @@ test('ubah: hanya kolom yang berubah ditulis, tiap perubahan tercatat di Riwayat
   assert.strictEqual(baru.length, 4);
   sama(baru[0].slice(1, 7), ['KPT-2026-0001', 'diubah', 'Status', 'Belum Mulai', 'Berjalan', 'Pegawai Contoh B (lewat dashboard)']);
   sama(baru[2].slice(3, 6), ['Tenggat', '2026-12-31', '2027-01-05']);
+  sama(lembar.Riwayat.formatTeks, [[riwAwal + 1, 5, 4, 2, '@']]);   // Nilai Lama/Baru ditulis sebagai teks
+});
+
+test('riwayat: sel tanggal di kolom nilai lama/baru dibaca sebagai YYYY-MM-DD', () => {
+  const fmt = (d) => d.toISOString().slice(0, 10);
+  const m = muat(sheetBersama()).m;
+  const hasil = m.susunDaftar_([], [[new Date('2026-12-21T02:00:00Z'), 'KPT-2026-0001', 'diubah', 'Tenggat', new Date('2026-12-28T00:00:00Z'), '2026-12-30', 'Pegawai Contoh A']], fmt);
+  assert.strictEqual(hasil.riwayat[0].lama, '2026-12-28');
+  assert.strictEqual(hasil.riwayat[0].baru, '2026-12-30');
 });
 
 test('ubah: permintaan tidak sah ditolak tanpa menulis', () => {

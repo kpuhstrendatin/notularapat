@@ -92,6 +92,27 @@ Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pen
 - Nama dipilih dari daftar pegawai (Pengaturan, kolom J) dan **tidak diverifikasi**. Siapa pun yang memegang URL dan kode bisa mengubah keputusan. Bagikan hanya kepada staf yang berwenang.
 - ID, tanggal rapat, judul rapat, dan kutipan tidak bisa diubah dari dashboard. Ubah langsung di Sheet bila perlu.
 
+## 9b. Laporan untuk evaluasi (cetak / PDF / Excel)
+
+- Buka menu **Laporan** di dashboard. Pilih **Jenis laporan** (Tahunan, Semester, Triwulan, Bulanan), periodenya, **Tahun**, dan bila perlu satu **Penanggung jawab**.
+- Isi laporan: kop KPU Kabupaten Hulu Sungai Tengah, angka ringkasan dan persentase penyelesaian, **narasi ringkasan otomatis**, capaian per penanggung jawab, perkembangan per bulan (untuk periode lebih dari sebulan), rekap per rapat, daftar **perlu perhatian** (terlambat atau tanpa PIC), daftar lengkap keputusan, lalu tanda tangan.
+- **Penanda tangan laporan** (tempat, jabatan, nama) diisi sekali dan disimpan di browser itu saja.
+- **Cetak / Simpan PDF** membuka jendela cetak browser. Pilih *Simpan sebagai PDF*, ukuran A4. Hanya laporan yang tercetak, tanpa menu dashboard. Untuk hasil terbaik, cetak dari komputer.
+- **Unduh Excel** mengunduh daftar keputusan periode itu (berkas .csv yang langsung terbuka berkolom di Excel).
+- Periode dihitung dari **tanggal rapat**. Status *terlambat* dihitung terhadap tanggal hari laporan dibuat.
+
+## 9c. Impor keputusan dari teks notula
+
+Untuk memasukkan keputusan rapat lama atau SK yang dibuat sebelum aplikasi dipakai.
+
+1. Di **Daftar Keputusan**, tekan **Impor dari teks**.
+2. Tempel teks notula atau kesepakatan. Isi **Tanggal rapat** bila tanggal tidak tertulis di teks.
+3. Tekan **Pisahkan dengan Gemini**. Gemini memisahkan keputusan, PIC, tenggat, dan kutipan dasarnya. PIC dan tenggat hanya diisi bila tertulis di teks; nilai yang tidak sah dikosongkan.
+4. Hasilnya muncul di dialog **Periksa hasil impor**. Perbaiki, hapus baris yang bukan keputusan, pilih nama Anda, lalu **Simpan ke Sheet**.
+
+- Gemini memakai API key yang sama dengan aplikasi Notula di browser itu. Teks dikirim langsung dari browser ke Google Gemini, tidak lewat Sheet. Jangan menempel data pemilih, data pribadi, atau informasi rahasia.
+- Tanpa API key (atau bila Gemini gagal), pakai **Per baris saja**: setiap baris atau butir bernomor menjadi satu keputusan untuk dirapikan sendiri.
+
 ## 9. Perhatian Bersama (wajib dibaca seluruh pegawai)
 
 Keputusan yang PIC-nya **Semua Subbag** tampil di dashboard dalam kotak merah **Perhatian Bersama**, selama statusnya belum *Selesai* dan tenggatnya belum lewat (tanpa tenggat tetap tampil).
@@ -150,4 +171,18 @@ Batasan: nama hanya dipilih dari daftar dan **tidak diverifikasi**; siapa pun ya
 - Web app (*Execute as: Me*, *Anyone*): `doGet` tes koneksi OK; kode salah ditolak; `POST` dari halaman GitHub Pages terbaca di **Chrome Mac** (tanpa masalah CORS).
 - Kiriman keputusan dari aplikasi Notula masuk ke lembar Keputusan dan Riwayat (ID `KPT-2026-0001`), lalu tampil di dashboard (Chrome Mac).
 - Kode rahasia pertama ditolak karena tidak sama persis dengan yang diketik di aplikasi. Sarannya: ketik sekali, salin, tempel ke dua tempat. Spasi dan huruf besar ikut dihitung.
-- **Belum diuji:** Safari (Mac/iPhone), Windows, Android, antrean kirim ulang saat offline, dan pemicu `catatPerubahan` saat staf mengubah Status di Sheet.
+- Dashboard v24–v25 ke Sheet sungguhan (Chrome Mac, lewat Web app versi 4): **Tambah** dari dashboard, **Sudah saya baca**, dan **Ubah** (Status, Catatan, Tenggat) tersimpan, tercatat di Riwayat dengan "(lewat dashboard)", lalu data uji dihapus dari Keputusan, Riwayat, dan Tanda Baca. Uji ini menemukan bahwa Sheet mengubah teks tanggal di Riwayat menjadi tanggal panjang; sejak versi deploy 4 kolom Nilai Lama/Baru ditulis sebagai teks.
+- Laporan dan Impor diuji di Chromium dengan data contoh: pratinjau desktop dan HP, PDF A4 (kop, tabel, tanda tangan), berkas Excel, alur Impor dengan jawaban Gemini tiruan dan tanpa kunci.
+- **Belum diuji:** Safari (Mac/iPhone), Windows, Android, cetak PDF dari Safari, Impor dengan Gemini sungguhan, membuka berkas Excel di Microsoft Excel, antrean kirim ulang saat offline, dan pemicu `catatPerubahan` saat staf mengubah Status di Sheet.
+
+### Daftar uji manual sebelum presentasi
+
+Lakukan sekali di tiap perangkat yang akan dipakai (Safari Mac, iPhone/Android, laptop presentasi). Pakai judul rapat "UJI - HAPUS", lalu hapus barisnya di Sheet (Keputusan, Riwayat, Tanda Baca).
+
+1. Buka dashboard: data muncul, menu Dashboard, Daftar, Laporan, Riwayat terbuka.
+2. Daftar Keputusan → **Tambah keputusan** dengan PIC *Semua Subbag* → muncul di daftar dan di kotak Perhatian Bersama.
+3. **Sudah saya baca** → progres baca bertambah.
+4. **Ubah** → ganti Status dan Tenggat → Riwayat menampilkan nilai lama dan baru.
+5. **Impor dari teks** → tempel dua kalimat kesepakatan contoh → hasil muncul di dialog Periksa.
+6. **Laporan** → Tahunan → **Cetak / Simpan PDF** → periksa PDF; **Unduh Excel** → buka di Excel.
+7. Di HP: dashboard tidak bergeser ke samping, dialog bisa digulir, tombol mudah ditekan.
