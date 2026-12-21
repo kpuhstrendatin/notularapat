@@ -435,17 +435,18 @@ dialog#lb::backdrop{background:rgba(20,8,12,.85)}
     <li><div><b>Filter.</b> Batasi ke bulan ini, triwulan ini, bulan tertentu, atau satu subbag. <b>Buka Sheet</b> membuka Google Sheet kantor.</div></li>
     <li><div><b>Kartu angka dan progres.</b> Jumlah per status dan persentase selesai. Tekan kartu untuk membuka daftar yang sesuai.</div></li>
     <li><div><b>Per subbag dan per notula.</b> Seberapa jauh tindak lanjut tiap subbag dan tiap rapat.</div></li>
-    <li><div><b>Daftar Keputusan dan Riwayat.</b> Cari, saring, dan urutkan keputusan; lihat 100 perubahan terbaru.</div></li>
+    <li><div><b>Daftar Keputusan dan Riwayat.</b> Cari, saring, urutkan, atau <i>Kelompokkan per rapat</i>; lihat 100 perubahan terbaru. Bila ada saringan aktif, kotaknya bergaris dan muncul tombol <b>Hapus filter</b>.</div></li>
   </ol>
+  <div class="callout tip"><strong>Tandai cepat</strong><p>Tiap keputusan punya tombol <b>Berjalan</b> dan <b>Selesai</b>. Bila <i>Nama saya</i> sudah dipilih di Dashboard, status langsung tersimpan atas nama itu, dan muncul tombol <b>Urungkan</b> selama 10 detik. Bila belum, formulir Ubah terbuka dengan status itu terpilih.</p></div>
   <div class="callout tip"><strong>Mengubah dan menambah keputusan</strong><p>Di <b>Daftar Keputusan</b>, tekan <b>Ubah</b> pada sebuah keputusan untuk mengganti isi, status, PIC, tenggat, prioritas, atau catatan. Tekan <b>Tambah keputusan</b> untuk menambah keputusan ke rapat yang sudah ada atau rapat baru. Pilih <b>Nama Anda</b> sebelum menyimpan; setiap perubahan tercatat di lembar Riwayat.</p></div>
   <div class="callout tip"><strong>Laporan untuk evaluasi</strong><p>Menu <b>Laporan</b> menyusun laporan tindak lanjut per bulan, triwulan, semester, atau tahun: angka ringkasan, narasi otomatis, capaian per penanggung jawab, perkembangan per bulan, rekap per rapat, dan daftar yang perlu perhatian. Isi penanda tangan sekali, lalu tekan <b>Cetak / Simpan PDF</b> (pilih <i>Simpan sebagai PDF</i>, A4) atau <b>Unduh Excel</b>.</p></div>
   <div class="callout tip"><strong>Impor dari teks notula</strong><p>Untuk keputusan rapat lama: di <b>Daftar Keputusan</b> tekan <b>Impor dari teks</b>, tempel isi notula, lalu <b>Pisahkan dengan Gemini</b>. Periksa hasilnya sebelum <b>Simpan ke Sheet</b>. Tanpa API key Gemini, teks dipisah per baris.</p></div>
   <h3>Perhatian Bersama</h3>
-  <p>Keputusan dengan PIC <b>Semua Subbag</b> tampil di dashboard dalam kotak merah <b>Perhatian Bersama · Wajib dibaca oleh seluruh pegawai</b>, selama belum Selesai dan tenggatnya belum lewat.</p>
+  <p>Keputusan dengan PIC <b>Semua Subbag</b> tampil di dashboard dalam kotak merah <b>Perhatian Bersama · Wajib dibaca oleh seluruh pegawai</b>, selama belum Selesai dan tenggatnya belum lewat. Yang tampil hanya pesan yang <b>belum Anda baca</b> dari rapat 60 hari terakhir (atau yang tenggatnya belum lewat), paling banyak 5. Tekan <b>Lihat semua</b> untuk melihat semua pesan, termasuk yang sudah dibaca dan pesan lama.</p>
   <ol class="legend">
     <li><div><b>Nama saya.</b> Pilih nama Anda sekali; dashboard mengingatnya di browser ini.</div></li>
     <li><div><b>Sudah saya baca.</b> Tekan setelah membaca pesannya. Tanda tercatat di lembar <i>Tanda Baca</i> di Sheet.</div></li>
-    <li><div><b>Progres baca.</b> "X dari Y pegawai sudah membaca", lingkaran inisial (hijau = sudah), dan daftar siapa yang sudah dan belum.</div></li>
+    <li><div><b>Progres baca.</b> "X dari Y pegawai sudah membaca" dan bilah progres. Tekan <i>Lihat siapa yang sudah dan belum membaca</i> untuk daftar namanya.</div></li>
   </ol>
   <div class="callout warn"><strong>Daftar pegawai</strong><p>Nama yang bisa dipilih diambil dari lembar <b>Pengaturan, kolom J</b> di Sheet. Nama hanya dipilih, tidak diverifikasi.</p></div>
   <div class="done-row"><label><input type="checkbox" data-done="tracker"><span>Sudah saya coba</span></label></div>

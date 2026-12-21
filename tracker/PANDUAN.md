@@ -88,6 +88,7 @@ Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pen
 ## 9a. Ubah dan tambah keputusan dari dashboard
 
 - **Ubah:** di menu **Daftar Keputusan**, tekan **Ubah** pada sebuah keputusan. Yang bisa diubah: isi keputusan, Status, PIC, Tenggat, Prioritas, dan Catatan. Pilih **Nama Anda**, lalu **Simpan perubahan**. Setiap kolom yang berubah dicatat di lembar Riwayat dengan nilai lama, nilai baru, dan "*nama* (lewat dashboard)".
+- **Tandai cepat:** tombol **Berjalan** dan **Selesai** di tiap kartu. Bila *Nama saya* sudah dipilih di Dashboard, status langsung tersimpan atas nama itu (tercatat di Riwayat) dan ada tombol **Urungkan** selama 10 detik. Bila belum, formulir Ubah terbuka.
 - **Tambah:** tekan **Tambah keputusan**. Pilih rapat yang sudah ada atau **Rapat baru…** (judul, tanggal, jenis), isi satu atau beberapa keputusan, pilih nama, lalu **Simpan ke Sheet**. Masuk sebagai kiriman biasa (ID KPT berikutnya, status Belum Mulai).
 - Nama dipilih dari daftar pegawai (Pengaturan, kolom J) dan **tidak diverifikasi**. Siapa pun yang memegang URL dan kode bisa mengubah keputusan. Bagikan hanya kepada staf yang berwenang.
 - ID, tanggal rapat, judul rapat, dan kutipan tidak bisa diubah dari dashboard. Ubah langsung di Sheet bila perlu.
@@ -120,7 +121,8 @@ Keputusan yang PIC-nya **Semua Subbag** tampil di dashboard dalam kotak merah **
 1. Pemilik Sheet menulis nama pegawai di lembar **Pengaturan, kolom J** (satu nama per baris, mulai J2). Daftar ini tidak disimpan di GitHub.
 2. Saat mengirim dari Notula, pilih PIC **Semua Subbag** untuk keputusan yang harus diketahui semua pegawai. Bisa juga diubah langsung di kolom PIC Sheet.
 3. Di dashboard, pegawai memilih **Nama saya**, membaca pesannya, lalu menekan **Sudah saya baca**. Tanda tercatat sekali per nama di lembar **Tanda Baca** (dilindungi: hanya pemilik yang boleh mengubah).
-4. Tiap pesan menampilkan "X dari Y pegawai sudah membaca", lingkaran inisial, dan daftar siapa yang sudah dan belum.
+4. Tiap pesan menampilkan "X dari Y pegawai sudah membaca" dan daftar siapa yang sudah dan belum.
+5. Agar ringkas, dashboard hanya menampilkan paling banyak 5 pesan yang **belum Anda baca** dan masih berlaku (rapat 60 hari terakhir, atau tenggat belum lewat). **Lihat semua** menampilkan seluruh pesan, termasuk pesan lama. Pesan lama tetap bisa ditandai, tetapi tidak dihitung di kotak "Hari ini".
 
 Batasan: nama hanya dipilih dari daftar dan **tidak diverifikasi**; siapa pun yang memegang URL dan kode bisa menandai atas nama orang lain. Ini satu-satunya hal yang ditulis dashboard ke Sheet.
 
