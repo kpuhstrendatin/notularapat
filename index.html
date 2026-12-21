@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#7a1f2b">
-<meta name="app-build" content="19">
+<meta name="app-build" content="20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -297,7 +297,7 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 </section>
 </div><aside class="col2" id="side" aria-label="Pratinjau notula"><section><h2>Pratinjau Notula</h2><div id="sideBody" class="pv"></div></section></aside></div>
 </main>
-<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v19</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
+<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v20</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
 <div id="updBar" role="status" style="display:none"><span id="updTx"></span><button id="updReload" class="p" type="button">Muat ulang</button><button id="updLater" type="button">Nanti</button></div>
 <div id="undo" role="status" aria-live="polite"><span id="undoTx"></span><button id="undoBtn" type="button">Urungkan</button></div>
 <div id="dock" role="region" aria-label="Kontrol rekam"><div class="meter" aria-hidden="true"><i id="lvl2"></i></div><div class="in"><button id="prevBtn2" type="button" title="Pembicara sebelumnya" aria-label="Pembicara sebelumnya">←</button><select id="spk2" aria-label="Pembicara (saat merekam: ganti pembicara segmen yang sedang direkam)" title="Saat merekam, ini mengganti pembicara segmen yang sedang direkam"></select><button id="nextBtn2" type="button" title="Pembicara berikutnya" aria-label="Pembicara berikutnya">→</button><span class="tm" id="timer2">00:00</span><button id="pauseBtn2" type="button" style="display:none" aria-label="Jeda rekaman">⏸</button><button id="recBtn2" class="p" type="button">● Rekam</button></div></div>
@@ -529,10 +529,12 @@ let JK={};
 function regJenis(j){
   if(!j||!/^u[a-z0-9]+$/.test(j.id)||!BASEJ.includes(j.dasar)||!String(j.nama||'').trim())return false;
   const nama=String(j.nama).trim().replace(/\s+/g,' ').slice(0,80);
-  j={id:j.id,nama,dasar:j.dasar,atur:['ketua','sekr','bebas'].includes(j.atur)?j.atur:'bebas'};
+  const tx=(v,n)=>typeof v==='string'&&v.trim()?v.slice(0,n):undefined;
+  j={id:j.id,nama,dasar:j.dasar,atur:['ketua','sekr','bebas'].includes(j.atur)?j.atur:'bebas',kerangka:tx(j.kerangka,20000),judul:tx(j.judul,600),peserta:tx(j.peserta,6000),agenda:tx(j.agenda,2000)};
+  Object.keys(j).forEach(k=>{if(j[k]===undefined)delete j[k]});
   JK[j.id]=j;NAMES[j.id]=nama;
   TPLS[j.id]=Object.assign({},TPLS[j.dasar],{gaya:'Rapat "'+nama+'". Ikuti susunan acara pada KERANGKA. Contoh gaya penulisan kantor: '+TPLS[j.dasar].gaya});
-  SKEL[j.id]=SKEL[j.dasar];SEGP[j.id]=SEGP[j.dasar];
+  SKEL[j.id]=j.kerangka||SKEL[j.dasar];SEGP[j.id]=SEGP[j.dasar];
   RULES[j.id]=j.atur==='ketua'?RULES.pleno:j.atur==='sekr'?RULES.mingguan:RULES.lainnya;
   if(![...$('jenis').options].some(o=>o.value===j.id)){const o=document.createElement('option');o.value=j.id;o.textContent=nama;$('jenis').append(o)}
   return true;
@@ -545,7 +547,7 @@ const FIELDS=['judul','pes','agd','notulis','ttd','plh','tpl'];
 const TTD={ketua:{jab:'Ketua',nama:'H. ARDIANSYAH'},sekr:{jab:'Sekretaris',nama:'RIZKAN YULIZAR DAMHUDI'}};
 const ttdVal=()=>$('ttd').value==='plh'?{jab:'PLH. Ketua',nama:$('plh').value.trim()}:TTD[$('ttd').value];
 const togglePlh=()=>{$('plh').style.display=$('ttd').value==='plh'?'':'none'};
-function dflt(k){if(JK[k]){const j=JK[k],o=dflt(j.dasar);o.judul=j.nama.toUpperCase()+'\nKPU KABUPATEN HULU SUNGAI TENGAH';o.agd='';o.tpl=SKEL[k];if(j.atur!=='bebas'){o.ttd=j.atur;o.plh=''}return o}const c=TPLS[k];if(k==='lainnya')return {judul:'',pes:TPLS.pleno.peserta.join('\n'),agd:'',notulis:'ROBI SALIM',ttd:'ketua',plh:'',tpl:SKEL.lainnya};return {judul:c.judul.join('\n'),pes:c.peserta.join('\n'),agd:k==='mingguan'?'Mengevaluasi pelaksanaan kegiatan dan kinerja masing-masing subbag, memperkuat koordinasi internal.':c.agenda,notulis:'ROBI SALIM',ttd:k==='mingguan'?'sekr':k==='rakor'?'plh':'ketua',plh:k==='rakor'?c.ttdNama:'',tpl:SKEL[k]}}
+function dflt(k){if(JK[k]){const j=JK[k],o=dflt(j.dasar);o.judul=j.judul||(j.nama.toUpperCase()+'\nKPU KABUPATEN HULU SUNGAI TENGAH');o.agd=j.agenda||'';if(j.peserta)o.pes=j.peserta;o.tpl=SKEL[k];if(j.atur!=='bebas'){o.ttd=j.atur;o.plh=''}return o}const c=TPLS[k];if(k==='lainnya')return {judul:'',pes:TPLS.pleno.peserta.join('\n'),agd:'',notulis:'ROBI SALIM',ttd:'ketua',plh:'',tpl:SKEL.lainnya};return {judul:c.judul.join('\n'),pes:c.peserta.join('\n'),agd:k==='mingguan'?'Mengevaluasi pelaksanaan kegiatan dan kinerja masing-masing subbag, memperkuat koordinasi internal.':c.agenda,notulis:'ROBI SALIM',ttd:k==='mingguan'?'sekr':k==='rakor'?'plh':'ketua',plh:k==='rakor'?c.ttdNama:'',tpl:SKEL[k]}}
 function loadJenis(){
   const k=$('jenis').value;let sv={};try{sv=JSON.parse(L('cfg2_'+k,'{}'))}catch(e){}
   const df=dflt(k);FIELDS.forEach(f=>{$(f).value=sv[f]!==undefined?sv[f]:df[f]});
@@ -1517,13 +1519,22 @@ window.addEventListener('scroll',e=>{if(picker&&!picker.contains(e.target))place
 <label for="jNama">Nama jenis rapat</label><input id="jNama" maxlength="80" placeholder="mis. Rapat Koordinasi Badan Adhoc" autocomplete="off">
 <label for="jDasar">Format Word dan kerangka awal mengikuti</label><select id="jDasar"></select>
 <label for="jAtur">Pembukaan dan penutupan rapat oleh</label><select id="jAtur"><option value="bebas">Ikuti transkrip</option><option value="ketua">Ketua – H. Ardiansyah</option><option value="sekr">Sekretaris – Rizkan Yulizar Damhudi</option></select>
-<div class="st" style="margin-top:8px">Templat Word, kerangka acara, dan daftar peserta awal disalin dari format yang dipilih. Setelah dibuat, judul, peserta, agenda, dan kerangka bisa diubah seperti jenis lain. Jenis ini tersimpan di browser ini saja dan ikut terbawa bila riwayat diekspor.</div>
+<label for="jFile">Contoh notula Word (.docx), opsional</label>
+<input id="jFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+<div class="st" id="jFileSt" role="status" aria-live="polite">Judul, peserta, agenda, dan kerangka acara diambil dari contoh ini. Tampilan Word tetap mengikuti format di atas.</div>
+<div id="jUp" style="display:none">
+<label for="jJudul">Judul dari contoh</label><textarea id="jJudul" style="min-height:60px"></textarea>
+<label for="jPes">Peserta dari contoh</label><textarea id="jPes" style="min-height:80px"></textarea>
+<label for="jAgd">Agenda dari contoh</label><textarea id="jAgd" style="min-height:44px"></textarea>
+<label for="jTpl">Kerangka acara (teks dalam [kurung siku] diisi dari transkrip; {{SEGMEN}} = tempat isi pembicara)</label><textarea id="jTpl" style="min-height:180px"></textarea>
+</div>
+<div class="st" style="margin-top:8px">Tanpa contoh, templat Word, kerangka acara, dan daftar peserta awal disalin dari format yang dipilih. Setelah dibuat, judul, peserta, agenda, dan kerangka bisa diubah seperti jenis lain. Jenis ini tersimpan di browser ini saja dan ikut terbawa bila riwayat diekspor.</div>
 <div class="bar"><button id="jSave" class="p" type="button">Simpan</button><button id="jCancel" type="button">Batal</button><span class="st" id="jSt" role="status" aria-live="polite"></span></div>
 </div></dialog>
 <script>
 // ===== Tambah jenis rapat (per browser) =====
 BASEJ.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k==='lainnya'?'Format umum (seperti Rapat Lainnya)':NAMES[k];$('jDasar').append(o)});
-$('jAdd').onclick=()=>{$('jNama').value='';$('jDasar').value=bj($('jenis').value);$('jAtur').value='bebas';$('jSt').textContent='';openDlg($('jDlg'));$('jNama').focus()};
+$('jAdd').onclick=()=>{$('jNama').value='';$('jFile').value='';jUpData=null;$('jUp').style.display='none';$('jFileSt').textContent='Judul, peserta, agenda, dan kerangka acara diambil dari contoh ini. Tampilan Word tetap mengikuti format di atas.';$('jDasar').value=bj($('jenis').value);$('jAtur').value='bebas';$('jSt').textContent='';openDlg($('jDlg'));$('jNama').focus()};
 ['jClose','jCancel'].forEach(id=>$(id).onclick=()=>closeDlg($('jDlg')));
 $('jDlg').addEventListener('click',e=>{if(e.target===$('jDlg'))closeDlg($('jDlg'))});
 $('jNama').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('jSave').click()}});
@@ -1532,6 +1543,7 @@ $('jSave').onclick=()=>{
   if(!nama){$('jSt').textContent='Isi nama jenis rapat.';$('jNama').focus();return}
   if(Object.values(NAMES).some(n=>n.toLowerCase()===nama.toLowerCase())){$('jSt').textContent='Nama itu sudah dipakai.';$('jNama').focus();return}
   const j={id:'u'+Date.now().toString(36),nama,dasar:$('jDasar').value,atur:$('jAtur').value};
+  if(jUpData){j.judul=$('jJudul').value.trim();j.peserta=$('jPes').value.trim();j.agenda=$('jAgd').value.trim();j.kerangka=$('jTpl').value.trim()}
   if(!regJenis(j)){$('jSt').textContent='Gagal menambah jenis.';return}
   saveJK();$('jenis').value=j.id;S('jenis',j.id);loadJenis();sumUpd();closeDlg($('jDlg'));toast('Jenis "'+nama+'" ditambahkan. Periksa judul, peserta, dan kerangkanya.');
 };
@@ -1541,6 +1553,92 @@ $('jDel').onclick=()=>{
   delete JK[k];delete NAMES[k];saveJK();[...$('jenis').options].forEach(o=>{if(o.value===k)o.remove()});
   $('jenis').value='mingguan';S('jenis','mingguan');loadJenis();sumUpd();
   undoable('Jenis "'+j.nama+'" dihapus',()=>{regJenis(j);saveJK();$('jenis').value=k;S('jenis',k);loadJenis();sumUpd()});
+};
+// ---- Baca contoh notula .docx (fungsi murni: bisa diuji tanpa browser) ----
+const NotulaDocx=(()=>{
+  const ent=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/g,'&');
+  function numFmts(nx){const f={};if(!nx)return f;const abs={};
+    (nx.match(/<w:abstractNum\b[\s\S]*?<\/w:abstractNum>/g)||[]).forEach(a=>{const id=(a.match(/w:abstractNumId="(\d+)"/)||[])[1],lv={};
+      (a.match(/<w:lvl\b[\s\S]*?<\/w:lvl>/g)||[]).forEach(l=>{const i=(l.match(/w:ilvl="(\d+)"/)||[])[1],t=(l.match(/<w:numFmt w:val="(\w+)"/)||[])[1];if(i!==undefined)lv[i]=t||''});abs[id]=lv});
+    (nx.match(/<w:num w:numId="\d+"[\s\S]*?<\/w:num>/g)||[]).forEach(n=>{const id=n.match(/w:numId="(\d+)"/)[1],a=(n.match(/<w:abstractNumId w:val="(\d+)"/)||[])[1];f[id]=abs[a]||{}});return f}
+  function paras(dx,nx){const fm=numFmts(nx),b=dx.slice(Math.max(0,dx.indexOf('<w:body')));
+    return (b.match(/<w:p[ >][\s\S]*?<\/w:p>/g)||[]).map(p=>{
+      const t=ent((p.match(/<w:t(?:\s[^>]*)?>[^<]*<\/w:t>|<w:tab\/>|<w:br\/>/g)||[]).map(x=>/^<w:t/.test(x)?x.replace(/<[^>]+>/g,''):' ').join('')).replace(/\s+/g,' ').trim();
+      const np=p.match(/<w:numPr>[\s\S]*?<\/w:numPr>/);let lv=null;
+      if(np){const il=+((np[0].match(/w:ilvl w:val="(\d+)"/)||[])[1]||0),id=(np[0].match(/w:numId w:val="(\d+)"/)||[])[1],f=((fm[id]||{})[il])||'';
+        if(id!=='0')lv=f==='bullet'?3:/letter/i.test(f)?2:(il>=2||f==='lowerRoman')?3:il===1?2:1}
+      return {t,lv}})}
+  function toLine(p){let t=p.t,lv=p.lv;
+    if(lv===null){let m;
+      if((m=t.match(/^\d{1,2}[.)]\s+(.*)$/)))lv=1,t=m[1];
+      else if((m=t.match(/^[a-z][.)]\s+(.*)$/)))lv=2,t=m[1];
+      else if((m=t.match(/^[-•●▪◦–]\s*(.*)$/)))lv=3,t=m[1];}
+    return (lv===1?'# ':lv===2?'- ':lv===3?'-- ':'')+t}
+  function parse(dx,nx){
+    const ps=paras(dx,nx).filter(p=>p.t&&!/^:$/.test(p.t));
+    const ix=(re,from)=>{for(let i=from||0;i<ps.length;i++)if(re.test(ps[i].t))return i;return -1};
+    const iInfo=ix(/^(hari\s*\/?\s*tanggal|hari|tanggal|waktu|tempat)\b/i),iPes=ix(/^peserta\b/i),iAgd=ix(/^agenda\b/i),iKeg=ix(/^kegiatan\b/i);
+    const iEnd=(()=>{const a=ix(/^(notulis|mengetahui|foto kegiatan)\b/i,iKeg>=0?iKeg+1:0);return a<0?ps.length:a})();
+    const stop=iInfo>=0?iInfo:(iPes>=0?iPes:-1);
+    const judul=stop>0?ps.slice(0,stop).map(p=>p.t).filter(t=>!/^notul(a|en|ensi)(\s+rapat)?$/i.test(t)):[];
+    const after=(i,re)=>{const m=ps[i].t.match(re);return m&&m[1].replace(/^\s*:\s*/,'').trim()};
+    let peserta=[];if(iPes>=0){const e=[iAgd,iKeg,iEnd].filter(x=>x>iPes).sort((a,b)=>a-b)[0]||ps.length;peserta=ps.slice(iPes+1,e).map(p=>p.t)}
+    let agenda='';if(iAgd>=0){const e=[iKeg,iEnd].filter(x=>x>iAgd).sort((a,b)=>a-b)[0]||ps.length;agenda=[after(iAgd,/^agenda\b(.*)$/i)].concat(ps.slice(iAgd+1,e).map(p=>p.t)).filter(Boolean).join(' ')}
+    let keg=[];if(iKeg>=0){const first=after(iKeg,/^kegiatan\b(.*)$/i);keg=(first?[first]:[]).concat(ps.slice(iKeg+1,iEnd).map(toLine))}
+    return {judul,peserta,agenda,kegiatan:keg}}
+  // Kerangka tanpa AI: butir bernomor dipertahankan, poin di bawahnya dibuang, lalu {{SEGMEN}} disisipkan.
+  function skel(lines){
+    const out=[];let put=false,skip=false,kids=[],kidsOK=true;
+    const flush=()=>{if(kidsOK&&kids.length&&kids.length<=4)out.push(...kids);kids=[];kidsOK=true};
+    lines.forEach(l=>{
+      if(/^#\s/.test(l)){flush();
+        if(/penyampaian oleh|dilanjutkan oleh/i.test(l)){skip=true;if(!put){out.push('{{SEGMEN}}');put=true}return}
+        skip=false;out.push(l);
+        if(!put&&/tanggapan|masukan|diskusi|pembahasan/i.test(l)){out.push('{{SEGMEN}}');put=true;skip=true}
+        return}
+      if(skip)return;
+      if(/^-\s/.test(l)){if(l.length<=90)kids.push(l);else kidsOK=false}
+    });
+    flush();
+    if(!put)out.splice(Math.max(1,out.length-1),0,'{{SEGMEN}}');
+    return out.join('\n')}
+  function clean(t){t=String(t||'').replace(/^```[a-z]*\s*|```\s*$/gim,'').split('\n').map(s=>s.replace(/\s+$/,'')).filter(s=>s.trim()).join('\n').trim();return t}
+  return {parse,skel,clean};
+})();
+let jUpData=null;
+function titleCase(s){const small=/^(dan|di|ke|dari|yang|untuk|pada|atau|serta|dengan)$/i,ac=/^(KPU|PDPB|HST|DPT|PPK|PPS|KPPS|BAWASLU|RI|II|III|IV|TPS|SDM|BMN)$/;
+  return s.toLowerCase().split(' ').map((w,i)=>ac.test(w.toUpperCase().replace(/[^A-Z]/g,''))&&w.length<=8?w.toUpperCase():(i&&small.test(w)?w:w.charAt(0).toUpperCase()+w.slice(1))).join(' ')}
+async function jKerangka(nama,lines){
+  const base=NotulaDocx.skel(lines);
+  if(!$('key').value.trim())return {t:base,ai:false};
+  const prompt=`Berikut isi kolom "Kegiatan" dari contoh notula "${nama}" KPU Kabupaten Hulu Sungai Tengah. Format baris: "# " = butir bernomor, "- " = poin huruf, "-- " = poin rinci, tanpa tanda = paragraf.
+Ubah menjadi KERANGKA susunan acara yang bisa dipakai ulang untuk rapat jenis yang sama:
+- Pertahankan urutan acara dan kalimat yang selalu sama (misalnya registrasi peserta, lagu Indonesia Raya, pembacaan doa, pembukaan, penutupan).
+- Ganti nama orang, jabatan yang bisa berganti, angka, nomor surat, tanggal, jam, dan isi pembahasan khusus rapat itu dengan penanda dalam kurung siku, misalnya [nama dan jabatan], [pokok pembahasan], [nomor berita acara], [selesai] [zona].
+- Rangkaian penyampaian, pemaparan, atau tanggapan per pembicara diganti SATU baris "{{SEGMEN}}" (tanpa tanda) di tempat yang sesuai.
+- Jangan menambah acara yang tidak ada di contoh. Pertahankan tanda baris "# ", "- ", "-- ".
+Keluarkan hanya kerangkanya, tanpa penjelasan dan tanpa blok kode.
+
+ISI KEGIATAN:
+${lines.join('\n')}`;
+  try{const t=NotulaDocx.clean(await gemini(prompt));if(t.includes('{{SEGMEN}}')&&t.split('\n').length>=2)return {t,ai:true}}catch(e){}
+  return {t:base,ai:false}}
+$('jFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];jUpData=null;$('jUp').style.display='none';if(!f)return;
+  const st=$('jFileSt');st.textContent='Membaca '+f.name+'…';$('jSave').disabled=true;
+  try{
+    if(!window.JSZip)throw new Error('Pustaka JSZip belum termuat.');
+    if(f.size>15e6)throw new Error('Berkas terlalu besar (maks. 15 MB).');
+    let z;try{z=await JSZip.loadAsync(f)}catch(_){throw new Error('Berkas tidak bisa dibuka sebagai Word .docx. Simpan ulang dari Word sebagai .docx (bukan .doc atau PDF).')}const dx=z.file('word/document.xml');if(!dx)throw new Error('Bukan berkas Word .docx.');
+    const nf=z.file('word/numbering.xml'),d=NotulaDocx.parse(await dx.async('string'),nf?await nf.async('string'):'');
+    if(!d.kegiatan.length)throw new Error('Bagian "Kegiatan" tidak ditemukan. Pastikan ini notula format kantor.');
+    if(!$('jNama').value.trim()&&d.judul[0])$('jNama').value=titleCase(d.judul[0]).slice(0,80);
+    st.textContent='Menyusun kerangka'+($('key').value.trim()?' dengan Gemini…':'…');
+    const k=await jKerangka($('jNama').value.trim()||d.judul[0]||'rapat',d.kegiatan);
+    $('jJudul').value=d.judul.join('\n');$('jPes').value=d.peserta.join('\n');$('jAgd').value=d.agenda;$('jTpl').value=k.t;$('jUp').style.display='';jUpData=d;
+    st.textContent='Terbaca: '+d.judul.length+' baris judul, '+d.peserta.length+' peserta, '+d.kegiatan.length+' baris kegiatan. '+(k.ai?'Kerangka disusun Gemini (model: '+lastModel+').':'Kerangka disederhanakan tanpa AI: ganti isi khusus rapat dengan [kurung siku].')+' Periksa lalu Simpan.';
+  }catch(err){st.textContent='Gagal membaca: '+(err.message||err)}
+  finally{$('jSave').disabled=false}
 };
 </script>
 </body>
