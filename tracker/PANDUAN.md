@@ -119,4 +119,12 @@ Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pen
 - `tracker/appsscript.json`: manifest (zona waktu Asia/Makassar, Web app *Execute as: Me*, *Anyone*). Opsional; pengaturan yang sama bisa dipilih lewat menu Deploy.
 - `tracker/uji-code.js`: uji logika tanpa Google. Jalankan `node --test tracker/uji-code.js`.
 - Aplikasi mengirim `POST` dengan `Content-Type: text/plain;charset=utf-8` agar tidak memicu preflight CORS. Bila jawaban tidak bisa dibaca browser, aplikasi memeriksa `doGet?cek=<idKiriman>` sebelum menyimpan kiriman ke antrean kirim ulang.
-- Belum diuji terhadap Apps Script sungguhan dari Safari dan Chrome. Bila pembacaan jawaban gagal di salah satu browser, catat di sini.
+- Rumus lembar Ringkasan menyesuaikan lokal Sheet: `siapkanSheet` mendeteksi pemisah argumen (`,` atau `;`) lewat sel bantu Pengaturan!H1. Sheet berlokal Indonesia memakai `;`; tanpa ini rumus menjadi #ERROR!.
+
+### Hasil uji sungguhan (21 Des 2026)
+
+- Sheet dan Apps Script di akun kantor, Sheet berlokal Indonesia. `Siapkan Sheet` membuat keempat lembar; rumus Ringkasan berjalan setelah perbaikan pemisah.
+- Web app (*Execute as: Me*, *Anyone*): `doGet` tes koneksi OK; kode salah ditolak; `POST` dari halaman GitHub Pages terbaca di **Chrome Mac** (tanpa masalah CORS).
+- Kiriman keputusan dari aplikasi Notula masuk ke lembar Keputusan dan Riwayat (ID `KPT-2026-0001`), lalu tampil di dashboard (Chrome Mac).
+- Kode rahasia pertama ditolak karena tidak sama persis dengan yang diketik di aplikasi. Sarannya: ketik sekali, salin, tempel ke dua tempat. Spasi dan huruf besar ikut dihitung.
+- **Belum diuji:** Safari (Mac/iPhone), Windows, Android, antrean kirim ulang saat offline, dan pemicu `catatPerubahan` saat staf mengubah Status di Sheet.

@@ -340,14 +340,19 @@ function siapkanSheet() {
   [[kol('Keputusan / Tindak Lanjut'), 360], [kol('Kutipan Notula'), 300], [kol('Judul Rapat'), 240], [kol('Catatan'), 200]]
     .forEach(function (p) { kep.setColumnWidth(p[0], p[1]); });
 
+  // Pemisah argumen rumus mengikuti lokal Sheet (Indonesia: titik koma).
+  const sep = pemisahRumus_(atur);
+  const R = function (f) { return sep === ',' ? f : f.replace(/,/g, sep); };
+
   // Pemformatan bersyarat: ganti hanya aturan milik skrip ini.
   const semua = kep.getRange(2, 1, n, KOLOM.length);
   const G = String.fromCharCode(64 + kol('Tenggat')), H = String.fromCharCode(64 + kol('Status'));
-  const rumusMerah = '=AND($' + G + '2<>"",$' + G + '2<TODAY(),$' + H + '2<>"Selesai")';
+  const merahKoma = '=AND($' + G + '2<>"",$' + G + '2<TODAY(),$' + H + '2<>"Selesai")';
+  const rumusMerah = R(merahKoma);
   const rumusHijau = '=$' + H + '2="Selesai"';
   const lain = kep.getConditionalFormatRules().filter(function (r) {
     const c = r.getBooleanCondition(); const v = c && c.getCriteriaValues();
-    return !(v && (v[0] === rumusMerah || v[0] === rumusHijau));
+    return !(v && (v[0] === rumusMerah || v[0] === merahKoma || v[0] === R(merahKoma).replace(/;/g, ',') || v[0] === rumusHijau));
   });
   lain.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusHijau).setBackground('#dcefe0').setRanges([semua]).build());
   lain.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumusMerah).setBackground('#f8d7d7').setRanges([semua]).build());
@@ -367,7 +372,7 @@ function siapkanSheet() {
 
   // Ringkasan (hanya rumus)
   const ring = ss.getSheetByName(LEMBAR.RING) || ss.insertSheet(LEMBAR.RING);
-  if (!ring.getRange('A1').getValue()) {
+  {
     const K = "'" + LEMBAR.KEP + "'!";
     const rows = [['Ringkasan', ''], ['Status', 'Jumlah']];
     STATUS.forEach(function (s) { rows.push([s, '=COUNTIF(' + K + H + '2:' + H + ',"' + s + '")']); });
@@ -376,7 +381,13 @@ function siapkanSheet() {
     const P = String.fromCharCode(64 + kol('PIC'));
     PIC_BAWAAN.forEach(function (p, i) { rows.push(['=' + "'" + LEMBAR.ATUR + "'!A" + (i + 2), '=COUNTIF(' + K + P + '2:' + P + ',A' + (rows.length + 1) + ')']); });
     rows.push(['Belum ada PIC', '=COUNTIFS(' + K + 'A2:A,"<>",' + K + P + '2:' + P + ',"")']);
-    ring.getRange(1, 1, rows.length, 2).setValues(rows);
+    // Teks dengan setValues; rumus dengan setFormula memakai pemisah sesuai lokal Sheet.
+    ring.getRange(1, 1, rows.length, 2).setValues(rows.map(function (r) {
+      return r.map(function (v) { return /^=/.test(v) ? '' : v; });
+    }));
+    rows.forEach(function (r, i) {
+      r.forEach(function (v, j) { if (/^=/.test(v)) ring.getRange(i + 1, j + 1).setFormula(R(v)); });
+    });
     ring.getRange('A1').setFontWeight('bold').setFontSize(13);
     ring.getRange('A2:B2').setFontWeight('bold');
     ring.getRange(9, 1, 1, 2).setFontWeight('bold');
@@ -439,6 +450,19 @@ function catatPerubahan(e) {
 }
 
 /* ----- pembantu layanan ----- */
+
+/** ',' atau ';' — diuji langsung di sel kosong lembar Pengaturan, lalu dibersihkan. */
+function pemisahRumus_(atur) {
+  const sel = atur.getRange('H1');
+  let sep = ',';
+  try {
+    sel.setFormula('=SUM(1,2)');
+    SpreadsheetApp.flush();
+    if (String(sel.getDisplayValue()) !== '3') sep = ';';
+  } catch (_) { sep = ';'; }
+  sel.clearContent();
+  return sep;
+}
 
 function lembar_(nama) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nama);
