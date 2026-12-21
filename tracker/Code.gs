@@ -3,6 +3,7 @@
  * Google Apps Script yang diikat ke Google Sheet (Extensions → Apps Script).
  *
  * Menerima kiriman keputusan rapat dari aplikasi Notula Otomatis (doPost),
+ * dan melayani dashboard baca-saja (doPost dengan aksi "daftar"),
  * memeriksa kode rahasia, memvalidasi, lalu menulis ke lembar "Keputusan"
  * dan mencatat jejak di lembar "Riwayat".
  *
@@ -35,7 +36,10 @@ const BATAS = {
   LAJU_JUMLAH: 20,       // kiriman per jendela
   LAJU_DETIK: 600,       // 10 menit
   SALAH_JEDA: 3,         // setelah 3 kode salah berturut-turut, tiap percobaan diberi jeda
-  SALAH_BLOKIR: 10       // setelah 10 kode salah, tolak sampai jendela habis
+  SALAH_BLOKIR: 10,      // setelah 10 kode salah, tolak sampai jendela habis
+  BACA_JUMLAH: 60,       // permintaan baca dashboard per jendela (terpisah dari kiriman)
+  BACA_BARIS: 3000,      // baris keputusan terbaru yang dikirim ke dashboard
+  BACA_RIWAYAT: 100      // baris riwayat terbaru yang dikirim ke dashboard
 };
 
 // Sel hash kode rahasia di lembar Pengaturan.
@@ -151,6 +155,37 @@ function susunBaris_(bersih, ids, sekarang, tglKe) {
   return { kep: kep, riw: riw };
 }
 
+/**
+ * Menyusun data untuk dashboard (baca saja) dari nilai mentah lembar.
+ * kep/riw: baris data tanpa judul. fmt(date, pola): pemformat tanggal zona WITA.
+ */
+function susunDaftar_(kep, riw, fmt) {
+  const tgl = function (v) {
+    if (v instanceof Date || (v && typeof v.getTime === 'function')) return isNaN(v.getTime()) ? '' : fmt(v, 'yyyy-MM-dd');
+    const s = String(v || '').trim();
+    return uraiTanggal_(s) ? s : '';
+  };
+  const wkt = function (v) {
+    if (v instanceof Date || (v && typeof v.getTime === 'function')) return isNaN(v.getTime()) ? '' : fmt(v, "yyyy-MM-dd'T'HH:mm");
+    return String(v || '').trim();
+  };
+  const t = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };
+  const k = function (nama) { return KOLOM.indexOf(nama); };
+  const daftar = kep.filter(function (r) { return t(r[0]) && t(r[k('Keputusan / Tindak Lanjut')]); })
+    .slice(-BATAS.BACA_BARIS)
+    .map(function (r) {
+      return {
+        id: t(r[k('ID')]), tglRapat: tgl(r[k('Tanggal Rapat')]), jenis: t(r[k('Jenis Rapat')]), judul: t(r[k('Judul Rapat')]),
+        isi: t(r[k('Keputusan / Tindak Lanjut')]), pic: t(r[k('PIC')]), tenggat: tgl(r[k('Tenggat')]),
+        status: t(r[k('Status')]) || STATUS[0], prioritas: t(r[k('Prioritas')]), catatan: t(r[k('Catatan')]),
+        kutipan: t(r[k('Kutipan Notula')]), oleh: t(r[k('Dikirim Oleh')]), dikirim: wkt(r[k('Dikirim Pada')])
+      };
+    });
+  const riwayat = riw.filter(function (r) { return t(r[1]) || t(r[2]); }).slice(-BATAS.BACA_RIWAYAT).reverse()
+    .map(function (r) { return { waktu: wkt(r[0]), id: t(r[1]), aksi: t(r[2]), kolom: t(r[3]), lama: t(r[4]), baru: t(r[5]), oleh: t(r[6]) }; });
+  return { keputusan: daftar, riwayat: riwayat };
+}
+
 /* =====================================================================
  * BAGIAN 2. Web app
  * ===================================================================== */
@@ -159,12 +194,13 @@ function doPost(e) {
   const kunci = LockService.getScriptLock();
   try {
     kunci.waitLock(15000);
-    periksaLaju_();
     let data;
     try { data = JSON.parse(e && e.postData ? e.postData.contents : ''); }
-    catch (_) { throw new Error('Data bukan JSON yang benar.'); }
+    catch (_) { periksaLaju_(); throw new Error('Data bukan JSON yang benar.'); }
+    const baca = data && data.aksi === 'daftar';     // dashboard: baca saja
+    if (baca) periksaLajuBaca_(); else periksaLaju_();
     periksaKode_(data && data.kode);                 // lempar galat jika salah
-    const hasil = simpanKiriman_(data);              // validasi + tulis + riwayat
+    const hasil = baca ? bacaDashboard_() : simpanKiriman_(data);
     return keluar_(Object.assign({ ok: true }, hasil));
   } catch (err) {
     return keluar_({ ok: false, galat: String((err && err.message) || err) });
@@ -197,6 +233,27 @@ function periksaLaju_() {
   const n = parseInt(c.get(slot) || '0', 10) + 1;
   c.put(slot, String(n), BATAS.LAJU_DETIK);
   if (n > BATAS.LAJU_JUMLAH) throw new Error('Terlalu banyak kiriman. Coba lagi dalam 10 menit.');
+}
+
+/** Pembatas laju terpisah untuk dashboard, agar membaca tidak menghabiskan jatah kiriman. */
+function periksaLajuBaca_() {
+  const c = CacheService.getScriptCache();
+  const slot = 'baca_' + Math.floor(Date.now() / (BATAS.LAJU_DETIK * 1000));
+  const n = parseInt(c.get(slot) || '0', 10) + 1;
+  c.put(slot, String(n), BATAS.LAJU_DETIK);
+  if (n > BATAS.BACA_JUMLAH) throw new Error('Dashboard terlalu sering dimuat ulang. Coba lagi dalam beberapa menit.');
+}
+
+function bacaDashboard_() {
+  const kep = lembar_(LEMBAR.KEP), riw = lembar_(LEMBAR.RIW);
+  const ambil = function (sh, nk) { const n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, nk).getValues() : []; };
+  const fmt = function (d, pola) { return Utilities.formatDate(d, ZONA, pola); };
+  const hasil = susunDaftar_(ambil(kep, KOLOM.length), ambil(riw, KOL_RIW.length), fmt);
+  hasil.hariIni = fmt(new Date(), 'yyyy-MM-dd');
+  hasil.status = STATUS;
+  hasil.pic = daftarPic_();
+  try { hasil.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl(); } catch (_) { hasil.sheetUrl = ''; }
+  return hasil;
 }
 
 function periksaKode_(kode) {
@@ -402,6 +459,6 @@ function daftarPic_() {
 
 /* Untuk pengujian Node (diabaikan oleh Apps Script). */
 if (typeof module !== 'undefined') {
-  module.exports = { bersihkanSel_, uraiTanggal_, validasiKiriman_, buatId_, sudahAda_, samaKonstan_, keHex_, susunBaris_,
+  module.exports = { susunDaftar_, bersihkanSel_, uraiTanggal_, validasiKiriman_, buatId_, sudahAda_, samaKonstan_, keHex_, susunBaris_,
     doPost, doGet, KOLOM, KOL_RIW, PIC_BAWAAN, BATAS, catatPerubahan };
 }

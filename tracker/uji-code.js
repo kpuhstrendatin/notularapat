@@ -48,7 +48,11 @@ function muat(sheetAwal) {
       sleep() {},
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)),
-      formatDate: (d, z, f) => String(d.getFullYear())
+      formatDate: (d, z, f) => {
+        const p = n => String(n).padStart(2, '0');
+        return f.replace('yyyy', d.getFullYear()).replace('MM', p(d.getMonth() + 1)).replace('dd', p(d.getDate()))
+          .replace("'T'", 'T').replace('HH', p(d.getHours())).replace('mm', p(d.getMinutes()));
+      }
     },
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => lembar[n] || null }) },
     module: { exports: {} }
@@ -188,4 +192,48 @@ test('doPost: kode rahasia belum diatur', () => {
 test('doGet tanpa parameter', () => {
   const { m } = muat(sheetBaru());
   sama(JSON.parse(m.doGet({ parameter: {} }).s), { ok: true, layanan: 'Decision Tracker KPU HST' });
+});
+
+test('dashboard: baca data dengan kode benar, tanpa menulis apa pun', () => {
+  const s = sheetBaru();
+  const { m, lembar } = muat(s);
+  assert.strictEqual(post(m, kiriman()).ok, true);
+  lembar.Keputusan.data[1][7] = 'Berjalan';
+  lembar.Riwayat.data.push([new Date(2026, 11, 22, 9, 5), 'KPT-2026-0001', 'diubah', 'Status', 'Belum Mulai', 'Berjalan', '(tidak diketahui)']);
+  const tulisSebelum = (lembar.Keputusan.tulisan || 0) + (lembar.Riwayat.tulisan || 0);
+  const j = post(m, { aksi: 'daftar', kode: KODE });
+  assert.strictEqual(j.ok, true);
+  assert.strictEqual(j.keputusan.length, 1);
+  const d = j.keputusan[0];
+  sama([d.id, d.tglRapat, d.tenggat, d.status, d.pic, d.isi], ['KPT-2026-0001', '2026-12-21', '2026-12-31', 'Berjalan', 'Perencanaan, Data dan Informasi', 'Menyusun laporan contoh']);
+  assert.strictEqual(j.riwayat[0].baru, 'Berjalan');            // terbaru di atas
+  assert.strictEqual(j.riwayat[0].waktu, '2026-12-22T09:05');
+  assert.ok(Array.isArray(j.status) && Array.isArray(j.pic) && /^\d{4}-\d{2}-\d{2}$/.test(j.hariIni));
+  assert.strictEqual((lembar.Keputusan.tulisan || 0) + (lembar.Riwayat.tulisan || 0), tulisSebelum);
+});
+
+test('dashboard: kode salah ditolak dan tidak membocorkan data', () => {
+  const { m } = muat(sheetBaru());
+  post(m, kiriman());
+  const j = post(m, { aksi: 'daftar', kode: 'salah' });
+  assert.strictEqual(j.ok, false);
+  assert.strictEqual(j.galat, 'Kode rahasia salah.');
+  assert.strictEqual(j.keputusan, undefined);
+});
+
+test('dashboard: jatah baca terpisah dari jatah kiriman', () => {
+  const { m } = muat(sheetBaru());
+  for (let i = 0; i < 60; i++) assert.strictEqual(post(m, { aksi: 'daftar', kode: KODE }).ok, true, 'baca ke-' + (i + 1));
+  assert.match(post(m, { aksi: 'daftar', kode: KODE }).galat, /terlalu sering/);
+  assert.strictEqual(post(m, kiriman()).ok, true);              // kiriman tetap jalan
+});
+
+test('dashboard: baris kosong dilewati, tanggal teks tidak sah dikosongkan', () => {
+  const { m } = muat({});
+  const kol = m.KOLOM.length;
+  const baris = (isi) => { const r = Array(kol).fill(''); Object.assign(r, isi); return r; };
+  const fmt = (d) => d.toISOString().slice(0, 10);
+  const h = m.susunDaftar_([baris({ 0: 'KPT-2026-0001', 1: '2026-02-30', 4: 'Isi contoh', 6: 'besok' }), baris({ 0: '', 4: '' })], [], fmt);
+  assert.strictEqual(h.keputusan.length, 1);
+  sama([h.keputusan[0].tglRapat, h.keputusan[0].tenggat, h.keputusan[0].status], ['', '', 'Belum Mulai']);
 });

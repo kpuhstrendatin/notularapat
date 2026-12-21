@@ -76,6 +76,17 @@ URL dan kode tersimpan di browser perangkat itu saja. Di laptop atau HP lain, ul
 
 Menekan Kirim dua kali aman: kiriman yang sama tidak akan tercatat dobel. Bila internet putus, kiriman disimpan dan tombol **Coba kirim ulang** muncul. Notula yang sudah terkirim ditandai di Riwayat aplikasi.
 
+## 8. Dashboard
+
+Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pengaturan → Decision Tracker → Buka dashboard**). Alamatnya juga bisa dibuka langsung: `https://kpuhstrendatin.github.io/notularapat/dashboard.html`.
+
+- Di browser yang sudah diisi URL dan kode di aplikasi Notula, dashboard langsung tersambung. Di perangkat lain, isi lewat menu **Sambungan** di dashboard.
+- Isinya: ringkasan hari ini (terlambat, jatuh tempo 3 hari, tanpa PIC), kartu angka per status, progres per subbag dan per notula, tenggat 7 hari, daftar keputusan yang bisa dicari dan disaring, serta 100 riwayat perubahan terbaru.
+- Dashboard **hanya membaca**. Ubah status, PIC, dan tenggat langsung di Sheet, lalu tekan **Muat ulang**. Data dimuat ulang otomatis tiap 5 menit selama halaman terbuka.
+- Siapa pun yang memegang URL dan kode rahasia bisa membaca **semua** keputusan di Sheet lewat dashboard. Bagikan keduanya hanya kepada staf yang berwenang.
+
+**Sudah memasang Code.gs versi lama (sebelum dashboard)?** Tempel ulang seluruh `tracker/Code.gs`, simpan, lalu **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. URL tetap sama. Tanpa langkah ini dashboard menampilkan pesan "Code.gs di Sheet belum versi dashboard".
+
 ---
 
 ## Keamanan dan keterbatasan (baca)
@@ -99,10 +110,12 @@ Menekan Kirim dua kali aman: kiriman yang sama tidak akan tercatat dobel. Bila i
 | Lembar "Keputusan" belum ada. | Jalankan **Decision Tracker → Siapkan Sheet**. |
 | Gagal terhubung / jawaban tidak terbaca. | Periksa URL (harus berakhiran `/exec`), dan pastikan deploy memakai *Execute as: Me* dan *Who has access: Anyone*. Setelah mengubah kode, buat *New version* di Manage deployments. |
 | Terlalu banyak kiriman. | Batas 20 kiriman per 10 menit. Tunggu sebentar. |
+| Dashboard terlalu sering dimuat ulang. | Batas 60 kali muat per 10 menit untuk semua pengguna dashboard. Tunggu beberapa menit. |
+| Code.gs di Sheet belum versi dashboard. | Perbarui Code.gs dan buat *New version* (lihat bagian 8). |
 
 ## Catatan teknis (untuk pengelola)
 
-- `tracker/Code.gs`: skrip lengkap. Fungsi `doPost` (menerima kiriman), `doGet` (tes koneksi dan `?cek=<idKiriman>` untuk memeriksa apakah kiriman sudah masuk), `siapkanSheet`, `aturKodeRahasia`, `catatPerubahan` (pemicu onEdit terpasang).
+- `tracker/Code.gs`: skrip lengkap. Fungsi `doPost` (menerima kiriman; dengan `aksi: "daftar"` mengembalikan data untuk dashboard, baca saja), `doGet` (tes koneksi dan `?cek=<idKiriman>` untuk memeriksa apakah kiriman sudah masuk), `siapkanSheet`, `aturKodeRahasia`, `catatPerubahan` (pemicu onEdit terpasang).
 - `tracker/appsscript.json`: manifest (zona waktu Asia/Makassar, Web app *Execute as: Me*, *Anyone*). Opsional; pengaturan yang sama bisa dipilih lewat menu Deploy.
 - `tracker/uji-code.js`: uji logika tanpa Google. Jalankan `node --test tracker/uji-code.js`.
 - Aplikasi mengirim `POST` dengan `Content-Type: text/plain;charset=utf-8` agar tidak memicu preflight CORS. Bila jawaban tidak bisa dibaca browser, aplikasi memeriksa `doGet?cek=<idKiriman>` sebelum menyimpan kiriman ke antrean kirim ulang.
