@@ -1,26 +1,39 @@
 # Notula Rapat Otomatis · KPU Kabupaten Hulu Sungai Tengah
 
-Aplikasi web satu halaman (PWA) untuk Humas KPU HST. Pilih jenis notula, rekam per pembicara, Gemini menyusun isi kolom *Kegiatan*, rapikan di pratinjau, lalu unduh **.docx** format kantor, cetak PDF, atau salin untuk WhatsApp.
+Aplikasi web satu halaman (PWA) untuk Humas KPU HST. Pilih jenis notula, rekam per pembicara, Gemini menyusun isi kolom *Kegiatan*, rapikan di pratinjau, lalu unduh **.docx** format kantor, cetak PDF, atau salin untuk WhatsApp. Keputusan rapat bisa dikirim ke **Decision Tracker** (Google Sheet + Apps Script) dan dipantau lewat dashboard.
 
-- Buka aplikasi: https://kpuhstrendatin.github.io/notularapat/
+- Aplikasi: https://kpuhstrendatin.github.io/notularapat/
+- Dashboard: https://kpuhstrendatin.github.io/notularapat/dashboard.html
 - Panduan bergambar: tombol **Panduan** di aplikasi (`panduan.html`)
 
-## Berkas
+## Susunan
 
-| Berkas | Isi |
-|---|---|
-| `index.html` | Seluruh aplikasi (HTML, CSS, JS, JSZip, dan templat docx tertanam). |
-| `panduan.html` | Panduan bergambar. |
-| `dashboard.html` | Dashboard Decision Tracker, data dari Google Sheet. Termasuk *Perhatian Bersama* (pesan wajib baca untuk seluruh pegawai). |
-| `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA (bisa dipasang dan dipakai offline). |
-| `tracker/` | **Decision Tracker**: skrip Google Apps Script untuk mencatat keputusan rapat ke Google Sheet. Mulai dari [`tracker/PANDUAN.md`](tracker/PANDUAN.md). |
-| `CLAUDE.md`, `RENCANA-DECISION-TRACKER.md` | Catatan pengembangan. |
+```
+index.html            Aplikasi Notula (HTML, CSS, JS, JSZip, templat docx tertanam)
+dashboard.html        Dashboard Decision Tracker (baca, ubah, tambah, Perhatian Bersama)
+panduan.html          Panduan bergambar
+sw.js                 Service worker (jaringan dulu, cache cadangan)
+manifest.webmanifest  PWA, dengan icon-192.png dan icon-512.png
+tracker/
+  Code.gs             Google Apps Script yang diikat ke Google Sheet kantor
+  appsscript.json     Manifest Apps Script (zona WITA, Web app)
+  PANDUAN.md          Langkah menyiapkan Sheet, kode rahasia, deploy, dan pemakaian
+  uji-code.js         Uji logika Code.gs tanpa Google
+```
 
-## Decision Tracker
+Tanpa build step, tanpa server, tanpa database. GitHub Pages menyajikan berkas apa adanya; data keputusan tinggal di Google Sheet milik kantor.
 
-Setelah notula selesai, tombol **Kirim ke Decision Tracker** mengirim keputusan dan tindak lanjut yang sudah diperiksa pengguna ke Google Sheet kantor, lewat Google Apps Script. Tanpa server, database, atau login. Pemantauannya lewat **Dashboard Tracker** (`dashboard.html`). Langkah menyiapkan Sheet, kode rahasia, dan URL ada di [`tracker/PANDUAN.md`](tracker/PANDUAN.md).
+## Alur Decision Tracker
 
-Uji logika skripnya (tanpa Google):
+```
+Notula (browser)    ──POST kiriman───────────────▶ Apps Script Web app ──▶ Google Sheet
+Dashboard (browser) ──POST daftar/ubah/tandaiBaca─▶   (Keputusan, Riwayat, Tanda Baca,
+                                                        Ringkasan, Pengaturan)
+```
+
+Langkah penyiapan ada di [`tracker/PANDUAN.md`](tracker/PANDUAN.md). Setelah mengubah `Code.gs`: tempel ulang di editor Apps Script, simpan, jalankan **Siapkan Sheet** bila perlu, lalu **Terapkan → Kelola deployment → Edit → Versi baru**.
+
+Uji logika skrip:
 
 ```
 node --test tracker/uji-code.js
@@ -28,9 +41,8 @@ node --test tracker/uji-code.js
 
 ## Keamanan
 
-- API key Gemini, URL Decision Tracker, dan kode rahasia ditempel pengguna di **Pengaturan** dan tersimpan di browser masing-masing. Jangan memasukkannya ke repo ini.
+- Repo ini **publik**. API key Gemini, URL Web app, ID Sheet, kode rahasia, dan daftar nama pegawai **tidak** disimpan di sini. Semuanya ditempel pengguna di Pengaturan (tersimpan di browser) atau berada di Google Sheet.
 - Audio dan transkrip tidak dikirim ke mana pun selain panggilan langsung ke Gemini dari browser pengguna.
+- Nama pengubah di dashboard dipilih dari daftar pegawai dan tidak diverifikasi. Bagikan URL dan kode hanya kepada staf yang berwenang.
 
-## Berkas lama
-
-Folder `app/`, `components/`, `lib/`, `supabase/`, dan berkas Next.js/Vercel di akar repo adalah percobaan Decision Tracker versi Next.js + Supabase yang tidak dipakai lagi. Aplikasi Notula tidak memakainya.
+Versi lama Decision Tracker (Next.js + Supabase + Vercel) sudah dihapus dari repo; bila perlu, masih ada di riwayat git.

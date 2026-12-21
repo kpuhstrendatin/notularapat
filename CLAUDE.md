@@ -18,12 +18,11 @@ Aplikasi web satu halaman (PWA) untuk Humas KPU HST. Alur: pilih jenis notula da
 | `index.html` | **Seluruh aplikasi**, satu berkas (~470 KB). HTML + CSS + JS. Ada JSZip dan 5 templat docx (base64) di dalamnya. |
 | `panduan.html` | Panduan bergambar (tombol **Panduan** membuka ini di dalam `<dialog>` + iframe). Mandiri, ~2 MB (gambar base64). Sadar tema aplikasi dan pilihan Mac/Windows/HP. |
 | `sw.js` | Service worker. Cache `notula-v10`. Jaringan dulu, cache sebagai cadangan. Pra-cache `panduan.html` dan `dashboard.html`. |
-| `dashboard.html` | Dashboard Decision Tracker (v22), mandiri (~50 KB). Memakai `trkUrl`/`trkKode` yang sama dan `POST {aksi:"daftar",kode}` ke Apps Script. Sejak v23 ada **Perhatian Bersama**: keputusan ber-PIC "Semua Subbag" + tombol "Sudah saya baca" (`POST {aksi:"tandaiBaca",kode,id,nama}`, lembar *Tanda Baca*, daftar pegawai di Pengaturan kolom J). Sejak v24 dashboard bisa **Ubah** keputusan (`POST {aksi:"ubah",kode,id,nama,perubahan}`; kolom isi/PIC/tenggat/status/prioritas/catatan, tiap perubahan masuk Riwayat) dan **Tambah keputusan** (kiriman biasa dengan `sumber:"dashboard"`). Nama pengubah dipilih dari daftar pegawai. Tampilan meniru aplikasi Vercel lama. |
+| `dashboard.html` | Dashboard Decision Tracker (v22), mandiri (~50 KB). Memakai `trkUrl`/`trkKode` yang sama dan `POST {aksi:"daftar",kode}` ke Apps Script. Sejak v23 ada **Perhatian Bersama**: keputusan ber-PIC "Semua Subbag" + tombol "Sudah saya baca" (`POST {aksi:"tandaiBaca",kode,id,nama}`, lembar *Tanda Baca*, daftar pegawai di Pengaturan kolom J). Sejak v24 dashboard bisa **Ubah** keputusan (`POST {aksi:"ubah",kode,id,nama,perubahan}`; kolom isi/PIC/tenggat/status/prioritas/catatan, tiap perubahan masuk Riwayat) dan **Tambah keputusan** (kiriman biasa dengan `sumber:"dashboard"`). Nama pengubah dipilih dari daftar pegawai. Tampilan meniru aplikasi Vercel lama (sudah dihapus). |
 | `tracker/` | Decision Tracker: `Code.gs` (Apps Script terikat Sheet), `appsscript.json`, `PANDUAN.md`, `uji-code.js` (uji Node: `node --test tracker/uji-code.js`). |
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | PWA. |
-| `notula-gemini.html` | Salinan lama `index.html`. Boleh diabaikan atau dihapus. |
-| `RENCANA-DECISION-TRACKER.md` | Rencana Decision Tracker (sudah dikerjakan di v21). |
-| `app/`, `components/`, `lib/`, `supabase/`, berkas Next.js | Percobaan lama Decision Tracker (Next.js + Supabase). Tidak dipakai. |
+
+Hanya berkas di atas yang ada di repo (dirapikan 21 Des 2026). Percobaan lama Next.js + Supabase + Vercel dan `RENCANA-DECISION-TRACKER.md` sudah dihapus; masih ada di riwayat git. Jangan menambahkan kembali bundler, framework, atau database.
 
 Contoh notula kantor (sumber format) ada di pengguna sebagai 4 berkas .docx: Rapat Mingguan, Forum Konsultasi Publik, PDPB Triwulan III, Rakor PDPB. Minta bila perlu membandingkan hasil ekspor.
 
@@ -98,9 +97,9 @@ Safari dan Chrome di Mac (utama), Chrome/Edge di Windows, Safari iPhone, Chrome 
 
 ## 9. Pekerjaan berikutnya
 
-1. **Decision Tracker** sudah ada (v21), dashboard baca-saja (v22). Belum diuji terhadap Apps Script sungguhan dari Safari/Chrome; catat hasilnya di `tracker/PANDUAN.md`.
-2. Perbarui `panduan.html` dan screenshot bila tampilan berubah (termasuk bagian baru Decision Tracker).
-3. Hapus `notula-gemini.html` dari repo bila sudah tidak dipakai.
+1. **Decision Tracker** (v21–v24) sudah terpasang di Sheet kantor dan diuji di Chrome Mac. Belum diuji: Safari, HP, Windows, simpan Ubah/Tambah/Tanda baca sungguhan. Catat hasilnya di `tracker/PANDUAN.md`.
+2. Perbarui `panduan.html` dan screenshot bila tampilan berubah (bagian Decision Tracker belum punya gambar Perhatian Bersama dan formulir Ubah).
+3. Repo publik: sebelum commit/push, pindai diff untuk kunci, URL Web app, ID Sheet, kode rahasia, dan nama pegawai. Peringatkan pengguna bila ada.
 4. Gagasan yang belum diminta (tanyakan dulu): ekspor daftar hadir otomatis, pencarian di riwayat, templat jenis rapat baru dari contoh .docx.
 
 ## 10. Hal yang tidak boleh diklaim
