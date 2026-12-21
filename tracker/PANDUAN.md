@@ -80,17 +80,47 @@ Menekan Kirim dua kali aman: kiriman yang sama tidak akan tercatat dobel. Bila i
 
 Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pengaturan → Decision Tracker → Buka dashboard**). Alamatnya juga bisa dibuka langsung: `https://kpuhstrendatin.github.io/notularapat/dashboard.html`.
 
-- Di browser yang sudah diisi URL dan kode di aplikasi Notula, dashboard langsung tersambung. Di perangkat lain, isi lewat menu **Sambungan** di dashboard.
+- Sejak versi 29 setiap orang **masuk dengan akun sendiri** (bagian 8a). Kode rahasia tidak lagi dipakai di dashboard; kode tetap dipakai aplikasi Notula untuk mengirim keputusan.
+- Dashboard perlu tahu alamat Web app. Di browser yang sudah diisi URL di aplikasi Notula, alamat dipakai otomatis. Pegawai lain cukup membuka **tautan dari Sekretaris** (menu Akun → *Salin tautan untuk pegawai*).
 - Isinya: ringkasan hari ini (terlambat, jatuh tempo 3 hari, tanpa PIC), kartu angka per status, progres per subbag dan per notula, tenggat 7 hari, daftar keputusan yang bisa dicari dan disaring, serta 100 riwayat perubahan terbaru.
 - Dashboard bisa mengubah dan menambah keputusan (bagian 9a) serta mencatat tanda *Sudah saya baca* (bagian 9). Ubah juga bisa langsung di Sheet: ubah status, PIC, dan tenggat langsung di Sheet, lalu tekan **Muat ulang**. Data dimuat ulang otomatis tiap 5 menit selama halaman terbuka.
-- Siapa pun yang memegang URL dan kode rahasia bisa membaca **semua** keputusan di Sheet lewat dashboard. Bagikan keduanya hanya kepada staf yang berwenang.
+- Setiap akun yang aktif bisa membaca **semua** keputusan. Yang boleh diubah tergantung peran (bagian 8a).
+
+## 8a. Akun dan masuk (sejak versi 29)
+
+**Peran**
+
+| Peran | Username | Boleh |
+|---|---|---|
+| Staf dan Kasubbag (hak sama) | NIP | Lihat semua, tanda *Sudah saya baca*. **Ubah** keputusan subbagnya dan keputusan *Semua Subbag* (isi, status, tenggat, prioritas, catatan). **Tambah/impor** keputusan untuk subbagnya. PIC tidak bisa dipindah. |
+| Sekretaris | NIP | Ubah semua keputusan semua subbag, termasuk memindah PIC; laporan; menu **Akun**. |
+| Pimpinan (komisioner) | Akun jabatan: `ketua`, `div.teknis`, `div.hukum`, `div.sosdiklih`, `div.rendatin` | Lihat semua, laporan, tanda baca, memberi **catatan/arahan dan prioritas** pada keputusan mana pun. |
+
+Semua akun bisa **melihat** semua keputusan; yang bisa **mengubah** hanya subbag yang berkaitan (ditambah Sekretaris, dan catatan Pimpinan). Pimpinan tidak dihitung dalam daftar "X dari Y pegawai sudah membaca".
+
+**Memasang (sekali, oleh pemilik Sheet)**
+
+1. Tempel ulang seluruh `tracker/Code.gs`, simpan.
+2. Jalankan **Decision Tracker → Siapkan Sheet**. Lembar baru **Akun** dibuat dan dilindungi. Pertama kali dibuat, lembar diisi nama dari Pengaturan kolom J (peran Staf, username kosong) dan lima akun jabatan pimpinan.
+3. Di lembar Akun, isi kolom **Username** dengan NIP (tanpa spasi; kolom sudah berformat teks agar 18 digit tidak berubah jadi angka), pilih **Peran** dan **Subbag**. Untuk akun jabatan, ganti nama di kolom Nama bila perlu.
+4. Pilih baris akun Sekretaris, lalu jalankan **Decision Tracker → Buat sandi sementara (baris terpilih di lembar Akun)**. Sandi tampil sekali; catat.
+5. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. URL tetap sama.
+6. Buka dashboard, masuk sebagai Sekretaris, ganti sandi sementara. Selanjutnya akun lain dibuat dan diatur ulang dari menu **Akun** di dashboard.
+
+**Sehari-hari**
+
+- **Akun baru / lupa sandi:** Sekretaris menekan **Tambah akun** atau **Atur ulang sandi**. Sandi sementara tampil sekali; sampaikan langsung ke orangnya, jangan lewat grup. Saat masuk pertama, sandi wajib diganti (min. 8 karakter, tidak memuat NIP).
+- **Pegawai pindah atau berhenti:** ubah Subbag, atau hilangkan centang *Akun aktif*. Sesinya langsung berakhir.
+- **Tautan untuk pegawai:** menu Akun → *Salin tautan untuk pegawai*. Isinya hanya alamat Web app, tanpa sandi; tanpa akun tautan ini tidak membuka data.
+- **Keluar / ganti sandi:** tekan nama Anda di kanan atas. Sesi berlaku 30 hari per perangkat.
+
+**Keamanan:** Sheet hanya menyimpan hash sandi bergaram (SHA-256 berulang), tidak pernah sandinya. Token sesi disimpan di Sheet sebagai hash. Setelah 5 sandi salah, akun dikunci 15 menit. Sheet memeriksa ulang setiap hak akses; tombol yang disembunyikan di dashboard hanya untuk kemudahan.
 
 ## 9a. Ubah dan tambah keputusan dari dashboard
 
-- **Ubah:** di menu **Daftar Keputusan**, tekan **Ubah** pada sebuah keputusan. Yang bisa diubah: isi keputusan, Status, PIC, Tenggat, Prioritas, dan Catatan. Pilih **Nama Anda**, lalu **Simpan perubahan**. Setiap kolom yang berubah dicatat di lembar Riwayat dengan nilai lama, nilai baru, dan "*nama* (lewat dashboard)".
-- **Tandai cepat:** tombol **Berjalan** dan **Selesai** di tiap kartu. Bila *Nama saya* sudah dipilih di Dashboard, status langsung tersimpan atas nama itu (tercatat di Riwayat) dan ada tombol **Urungkan** selama 10 detik. Bila belum, formulir Ubah terbuka.
-- **Tambah:** tekan **Tambah keputusan**. Pilih rapat yang sudah ada atau **Rapat baru…** (judul, tanggal, jenis), isi satu atau beberapa keputusan, pilih nama, lalu **Simpan ke Sheet**. Masuk sebagai kiriman biasa (ID KPT berikutnya, status Belum Mulai).
-- Nama dipilih dari daftar pegawai (Pengaturan, kolom J) dan **tidak diverifikasi**. Siapa pun yang memegang URL dan kode bisa mengubah keputusan. Bagikan hanya kepada staf yang berwenang.
+- **Ubah:** di menu **Daftar Keputusan**, tekan **Ubah** pada sebuah keputusan. Yang bisa diubah: isi keputusan, Status, PIC, Tenggat, Prioritas, dan Catatan. Kolom yang tidak boleh diubah peran Anda tampil redup. Tekan **Simpan perubahan**. Setiap kolom yang berubah dicatat di lembar Riwayat dengan nilai lama, nilai baru, dan "*nama akun* (lewat dashboard)".
+- **Tandai cepat:** tombol **Berjalan** dan **Selesai** muncul pada keputusan yang boleh Anda ubah statusnya. Status langsung tersimpan atas nama akun Anda (tercatat di Riwayat) dan ada tombol **Urungkan** selama 10 detik.
+- **Tambah:** tekan **Tambah keputusan**. Pilih rapat yang sudah ada atau **Rapat baru…** (judul, tanggal, jenis), isi satu atau beberapa keputusan, lalu **Simpan ke Sheet** (pegawai untuk subbagnya sendiri; Sekretaris untuk semua). Masuk sebagai kiriman biasa (ID KPT berikutnya, status Belum Mulai).
 - ID, tanggal rapat, judul rapat, dan kutipan tidak bisa diubah dari dashboard. Ubah langsung di Sheet bila perlu.
 
 ## 9b. Laporan untuk evaluasi (cetak / PDF / Excel)
@@ -118,13 +148,13 @@ Untuk memasukkan keputusan rapat lama atau SK yang dibuat sebelum aplikasi dipak
 
 Keputusan yang PIC-nya **Semua Subbag** tampil di dashboard dalam kotak merah **Perhatian Bersama**, selama statusnya belum *Selesai* dan tenggatnya belum lewat (tanpa tenggat tetap tampil).
 
-1. Pemilik Sheet menulis nama pegawai di lembar **Pengaturan, kolom J** (satu nama per baris, mulai J2). Daftar ini tidak disimpan di GitHub.
+1. Daftar pegawai diambil dari akun aktif berperan Staf, Kasubbag, dan Sekretaris di lembar **Akun**. (Sebelum lembar Akun diisi, dipakai lembar Pengaturan kolom J.) Daftar ini tidak disimpan di GitHub.
 2. Saat mengirim dari Notula, pilih PIC **Semua Subbag** untuk keputusan yang harus diketahui semua pegawai. Bisa juga diubah langsung di kolom PIC Sheet.
-3. Di dashboard, pegawai memilih **Nama saya**, membaca pesannya, lalu menekan **Sudah saya baca**. Tanda tercatat sekali per nama di lembar **Tanda Baca** (dilindungi: hanya pemilik yang boleh mengubah).
+3. Di dashboard, pegawai yang sudah masuk membaca pesannya, lalu menekan **Sudah saya baca**. Tanda tercatat sekali per nama di lembar **Tanda Baca** (dilindungi: hanya pemilik yang boleh mengubah).
 4. Tiap pesan menampilkan "X dari Y pegawai sudah membaca" dan daftar siapa yang sudah dan belum.
 5. Agar ringkas, dashboard hanya menampilkan paling banyak 5 pesan yang **belum Anda baca** dan masih berlaku (rapat 60 hari terakhir, atau tenggat belum lewat). **Lihat semua** menampilkan seluruh pesan, termasuk pesan lama. Pesan lama tetap bisa ditandai, tetapi tidak dihitung di kotak "Hari ini".
 
-Batasan: nama hanya dipilih dari daftar dan **tidak diverifikasi**; siapa pun yang memegang URL dan kode bisa menandai atas nama orang lain. Ini satu-satunya hal yang ditulis dashboard ke Sheet.
+Tanda baca tercatat atas nama akun yang masuk, jadi tidak bisa lagi menandai atas nama orang lain.
 
 **Memperbarui dari versi sebelum Perhatian Bersama:** tempel ulang `tracker/Code.gs`, simpan, jalankan **Siapkan Sheet** (menambah PIC "Semua Subbag", kolom J Pengaturan, dan lembar Tanda Baca), lalu **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
 
@@ -137,7 +167,7 @@ Batasan: nama hanya dipilih dari daftar dan **tidak diverifikasi**; siapa pun ya
 - **Jangan kirim data pemilih, data pribadi pegawai, atau informasi rahasia** ke Decision Tracker.
 - Yang dikirim hanya judul, tanggal, jenis rapat, nama pengirim, dan keputusan yang dicentang. Audio, transkrip mentah, dan API key Gemini **tidak pernah** dikirim.
 - URL Web app dengan akses *Anyone* bisa dipanggil siapa saja yang mengetahuinya. Pelindungnya adalah **kode rahasia**, pembatas laju (maks. 20 kiriman per 10 menit), dan jeda setelah beberapa kode salah. Jangan sebarkan URL dan kode di grup umum.
-- **Nama pengirim hanyalah teks yang diketik**, bukan verifikasi identitas.
+- Dari **aplikasi Notula**, nama pengirim hanyalah teks yang diketik, bukan verifikasi identitas. Dari **dashboard**, nama berasal dari akun yang masuk.
 - Atur siapa yang boleh membuka Sheet lewat tombol **Share** Google: beri akses hanya kepada staf yang berwenang. Siapa pun yang punya akses edit bisa mengubah baris di lembar Keputusan.
 - Lembar **Riwayat** dan proteksinya adalah satu-satunya jejak perubahan. Untuk perubahan beberapa sel sekaligus (tempel/hapus massal), nilai lama tidak tersedia. Nama pengubah hanya tercatat bila Google memberikannya; untuk akun Gmail biasa sering tertulis "(tidak diketahui)". Riwayat versi bawaan Google Sheets (**File → Version history**) tetap bisa dipakai sebagai cadangan.
 - **Ini bukan log yang benar-benar tidak bisa diubah.** Pemilik Sheet bisa menghapus atau mengubah apa pun, termasuk lembar Riwayat.
@@ -156,7 +186,11 @@ Batasan: nama hanya dipilih dari daftar dan **tidak diverifikasi**; siapa pun ya
 | Dashboard terlalu sering dimuat ulang. | Batas 60 kali muat per 10 menit untuk semua pengguna dashboard. Tunggu beberapa menit. |
 | Code.gs di Sheet belum mendukung Perhatian Bersama. | Tempel ulang Code.gs, jalankan Siapkan Sheet, lalu buat *New version* (lihat bagian 9). |
 | Kolom "…" tidak boleh diubah dari dashboard. | Hanya isi, Status, PIC, Tenggat, Prioritas, dan Catatan yang bisa diubah dari dashboard. Kolom lain diubah di Sheet. |
-| Nama tidak ada di daftar pegawai. | Tambahkan nama itu di lembar Pengaturan, kolom J, lalu muat ulang dashboard. |
+| Nama tidak ada di daftar pegawai. | Buat akunnya di menu Akun (atau lembar Akun), lalu muat ulang dashboard. |
+| Username atau sandi salah. | Periksa NIP tanpa spasi. Lupa sandi: minta Sekretaris menekan **Atur ulang sandi**. |
+| Terlalu banyak sandi salah. | Tunggu 15 menit, atau minta Sekretaris mengatur ulang sandi. |
+| Sesi berakhir. Silakan masuk lagi. | Sesi lewat 30 hari, sandi diatur ulang, atau akun dinonaktifkan. Masuk lagi. |
+| Code.gs di Sheet belum versi login. | Tempel ulang Code.gs, jalankan Siapkan Sheet, buat *New version* (bagian 8a). |
 | Code.gs di Sheet belum versi dashboard. | Perbarui Code.gs dan buat *New version* (lihat bagian 8). |
 
 ## Catatan teknis (untuk pengelola)

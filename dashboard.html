@@ -193,6 +193,25 @@ dialog.dlg::backdrop{background:rgba(20,8,10,.55)}
 .toast .btn{padding:5px 11px}
 @media(max-width:640px){.toast{left:12px;right:12px;transform:none;justify-content:space-between}}
 @media print{.toast{display:none}}
+/* login dan akun (v29) */
+body.belum-masuk nav.tabs,body.belum-masuk #reload,body.belum-masuk #hchip,body.belum-masuk .note{display:none!important}
+.login{max-width:420px;margin:24px auto;display:grid;gap:8px}
+.login h2{margin:0}.login label{font-size:.85rem;font-weight:600;color:var(--mut);margin-top:6px}
+.login .fld{width:100%;padding:11px 12px;color:var(--tx)}
+.pw{position:relative}.pw .lnk{position:absolute;right:12px;top:50%;transform:translateY(-50%);margin:0}.pw .fld{padding-right:60px}
+.btn.wide{justify-content:center;padding:11px;font-size:.95rem;margin-top:6px}
+.login .msg:empty{display:none}
+button.hchip{cursor:pointer;font-family:inherit}button.hchip:hover{background:rgba(255,255,255,.2)}
+.atab{width:100%;border-collapse:collapse;font-size:.86rem}
+.atab th,.atab td{padding:9px 12px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+.atab th{background:var(--acs);color:var(--ac);font-size:.76rem;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0}
+.atab td.u{font-family:ui-monospace,Menlo,monospace;font-size:.8rem}
+.atab .acts{display:flex;gap:6px;flex-wrap:wrap}
+.atab tr.off td{color:var(--mut)}
+.tools.akt{grid-template-columns:1fr}
+.sandi{font:700 1.5rem ui-monospace,Menlo,monospace;letter-spacing:.06em;background:var(--acs);color:var(--ac);border-radius:12px;padding:12px;text-align:center;margin:0;user-select:all}
+.hak{font-size:.8rem;color:var(--mut);margin:0}
+.fld:disabled,select:disabled{opacity:.5;cursor:not-allowed}
 .item blockquote{margin:6px 0 0;padding:6px 12px;border-left:3px solid var(--bd);color:var(--mut);font-style:italic;white-space:pre-wrap}
 .item.flash{animation:fl 1.6s ease}
 #reload.busy{cursor:progress;opacity:.85}#reload.busy .ico{animation:putar .9s linear infinite}
@@ -286,7 +305,8 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
 .hchip{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:600;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 12px;white-space:nowrap}
 .hchip[hidden]{display:none}
 .hchip i{width:8px;height:8px;border-radius:50%;background:#6fd39a;box-shadow:0 0 0 3px rgba(111,211,154,.25)}
-@media(max-width:900px){.hchip{display:none}}
+@media(max-width:900px){.hchip{padding:7px 10px}.hchip i{display:none}}
+@media(max-width:640px){.hchip{max-width:96px}#hchipTx{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hchipTx .pr{display:none}}
 @media(max-width:640px){.eyebrow{display:none}.top h1{font-size:1.2rem}.logo{width:48px;height:48px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
@@ -312,7 +332,7 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
     <div class="top">
       <div class="logo"><img src="data:image/png;base64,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" alt="Logo KPU"></div>
       <div class="grow"><span class="eyebrow">KPU Kabupaten Hulu Sungai Tengah</span><h1>DECISION <em>TRACKER</em></h1><p>Monitoring Tindak Lanjut Keputusan Rapat KPU Kabupaten Hulu Sungai Tengah</p></div>
-      <span class="hchip" id="hchip" hidden><i></i><span id="hchipTx">Tersambung</span></span>
+      <button class="hchip" id="hchip" type="button" hidden title="Akun saya: ganti sandi atau keluar"><i></i><span id="hchipTx">Tersambung</span></button>
       <button class="hbtn ghost" id="reload" type="button" title="Muat ulang data"><svg class="ico"><use href="#i-ref"/></svg><span class="tx">Muat ulang</span></button>
       <a class="hbtn" href="./" title="Buka aplikasi Notula Otomatis"><svg class="ico"><use href="#i-doc"/></svg><span class="tx">Buka Notula</span></a>
     </div>
@@ -321,15 +341,30 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
       <button type="button" data-v="daftar"><svg class="ico"><use href="#i-list"/></svg>Daftar Keputusan</button>
       <button type="button" data-v="laporan"><svg class="ico"><use href="#i-doc"/></svg>Laporan</button>
       <button type="button" data-v="riwayat"><svg class="ico"><use href="#i-hist"/></svg>Riwayat</button>
+      <button type="button" data-v="akun" id="tabAkun" hidden><svg class="ico"><use href="#i-list"/></svg>Akun</button>
       <button type="button" data-v="atur"><svg class="ico"><use href="#i-gear"/></svg>Sambungan</button>
     </nav>
-    <div class="note" id="note" role="note"><svg class="ico"><use href="#i-warn"/></svg><div><b>Perubahan tercatat.</b> Data diambil dari Google Sheet kantor. Ubah, tambah, dan tanda <i>Sudah saya baca</i> dicatat di Sheet dengan nama yang Anda pilih; nama tidak diverifikasi. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia.</div><button class="x nx" id="noteX" type="button" aria-label="Tutup pemberitahuan" title="Tutup (tetap ada di menu Sambungan)">×</button></div>
+    <div class="note" id="note" role="note"><svg class="ico"><use href="#i-warn"/></svg><div><b>Perubahan tercatat.</b> Data diambil dari Google Sheet kantor. Ubah, tambah, dan tanda <i>Sudah saya baca</i> dicatat di Sheet atas nama akun Anda. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia.</div><button class="x nx" id="noteX" type="button" aria-label="Tutup pemberitahuan" title="Tutup (tetap ada di menu Sambungan)">×</button></div>
   </div>
 </header>
 
 <main class="wrap">
   <div id="status" class="sr" role="status" aria-live="polite"></div>
   <div id="alert" class="alert" hidden><span id="alertTx"></span><button class="btn" type="button" id="alertBtn">Periksa sambungan</button></div>
+
+  <section class="view" id="v-masuk" aria-label="Masuk" hidden>
+    <form class="card login" id="fMasuk" novalidate>
+      <h2>Masuk ke Decision Tracker</h2>
+      <p class="sub">Pegawai memakai <b>NIP</b>. Komisioner memakai akun jabatan (mis. <i>ketua</i>).</p>
+      <label for="mUser">Username</label>
+      <input class="fld" id="mUser" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="NIP atau akun jabatan" required>
+      <label for="mSandi">Sandi</label>
+      <div class="pw"><input class="fld" id="mSandi" name="password" type="password" autocomplete="current-password" required><button class="lnk" type="button" id="mLihat" aria-pressed="false">Lihat</button></div>
+      <p class="msg err" id="mMsg" role="alert"></p>
+      <button class="btn p wide" id="mBtn" type="submit">Masuk</button>
+      <p class="sub" style="margin:14px 0 0">Lupa sandi atau belum punya akun? Hubungi Sekretaris. Sesi tersimpan 30 hari di perangkat ini; tekan nama Anda di kanan atas untuk keluar.</p>
+    </form>
+  </section>
 
   <section class="view stack" id="v-dash" aria-label="Dashboard">
     <div id="dashBody" class="stack"></div>
@@ -363,17 +398,25 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
     <div class="card"><h2>Riwayat perubahan</h2><p class="sub">100 catatan terbaru dari lembar Riwayat di Sheet.</p><ul class="log" id="log"></ul></div>
   </section>
 
+  <section class="view stack" id="v-akun" aria-label="Kelola akun" hidden>
+    <div class="card">
+      <div class="tbar"><h2>Kelola akun</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="linkBtn" type="button">Salin tautan untuk pegawai</button><button class="btn p" id="akunAdd" type="button">Tambah akun</button></div></div>
+      <p class="sub">Username pegawai = NIP. Komisioner memakai akun jabatan. Akun baru dan atur ulang sandi memberi <b>sandi sementara</b> yang wajib diganti saat masuk pertama. Sampaikan langsung ke yang bersangkutan, jangan lewat grup.</p>
+      <div class="tools akt"><input class="q" id="aQ" type="search" placeholder="Cari nama atau NIP…" aria-label="Cari akun"></div>
+      <p class="count" id="aCnt"></p>
+    </div>
+    <div class="card" style="padding:0;overflow:auto"><table class="atab" id="aTab"></table></div>
+  </section>
+
   <section class="view" id="v-atur" aria-label="Sambungan" hidden>
     <div class="card connect">
       <h2>Sambungkan ke Google Sheet</h2>
-      <p class="sub">Isi sama seperti di Pengaturan aplikasi Notula. Bila sudah diisi di Notula pada browser ini, dashboard memakainya otomatis.</p>
+      <p class="sub">Biasanya tidak perlu diisi: buka saja <b>tautan dari Sekretaris</b>, dashboard tersambung sendiri. Bila sudah diisi di aplikasi Notula pada browser ini, alamatnya dipakai otomatis.</p>
       <label for="cUrl">URL Decision Tracker (Web app, berakhiran /exec)</label>
       <input class="fld" id="cUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
-      <label for="cKode">Kode rahasia</label>
-      <input class="fld" id="cKode" type="password" autocomplete="off" placeholder="Sama dengan yang diatur di Sheet">
-      <div class="act"><button class="btn p" id="cSave" type="button">Simpan dan muat</button><span class="msg" id="cMsg" role="status" aria-live="polite"></span></div>
-      <p class="note2"><b>Perubahan tercatat.</b> Ubah, tambah, dan tanda <i>Sudah saya baca</i> dicatat di Sheet dengan nama yang Anda pilih; nama tidak diverifikasi. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia. <button class="lnk" id="noteOn" type="button">Tampilkan lagi di atas</button></p>
-      <p class="sub" style="margin-top:16px">Disimpan di browser ini saja. Cara membuat Sheet, kode, dan URL: <a href="https://github.com/kpuhstrendatin/notularapat/blob/main/tracker/PANDUAN.md" target="_blank" rel="noopener">Panduan Decision Tracker</a>.<br>Dashboard ini perlu Code.gs versi yang memuat dashboard. Bila muncul pesan "ID kiriman tidak sah", perbarui Code.gs di Apps Script lalu buat <i>New version</i> di Manage deployments.</p>
+      <div class="act"><button class="btn p" id="cSave" type="button">Simpan</button><span class="msg" id="cMsg" role="status" aria-live="polite"></span></div>
+      <p class="note2"><b>Perubahan tercatat.</b> Ubah, tambah, dan tanda <i>Sudah saya baca</i> dicatat di Sheet atas nama akun Anda. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia. <button class="lnk" id="noteOn" type="button">Tampilkan lagi di atas</button></p>
+      <p class="sub" style="margin-top:16px">Disimpan di browser ini saja. Cara membuat Sheet, akun, dan URL: <a href="https://github.com/kpuhstrendatin/notularapat/blob/main/tracker/PANDUAN.md" target="_blank" rel="noopener">Panduan Decision Tracker</a>.<br>Dashboard ini perlu Code.gs versi yang memuat dashboard. Bila muncul pesan "ID kiriman tidak sah", perbarui Code.gs di Apps Script lalu buat <i>New version</i> di Manage deployments.</p>
     </div>
   </section>
   <p class="foot">Decision Tracker · KPU Kabupaten Hulu Sungai Tengah · data dari Google Sheet, tidak disimpan di server lain.</p>
@@ -421,30 +464,76 @@ const rapatPendek=d=>[judulPendek(d.judul),d.tglRapat?fmtTgl(d.tglRapat):''].fil
 let DATA=null,muatPada=null,sedang=false;
 const F={periode:L('trkDashPeriode','semua'),bulan:HARI.slice(0,7),pic:''};
 // Perhatian Bersama: nama pembaca di perangkat ini, pesan galat, dan daftar yang dibuka
-let namaSaya=L('trkDashNama','');const PB={msg:'',buka:{},kirim:{},semua:false};
+const PB={msg:'',buka:{},kirim:{},semua:false};
 const BERSAMA_HARI=60;
 const LF={q:'',s:'',p:'',o:'tenggat'};
 
-function cfg(){return {url:L('trkUrl','').trim(),kode:L('trkKode','')}}
+function cfg(){return {url:L('trkUrl','').trim(),token:L('trkToken','')}}
+let SAYA=(()=>{try{return JSON.parse(L('trkAkun','null'))}catch(e){return null}})();
+const ADA_URL=()=>URL_RE.test(cfg().url);
+// Tautan dari Sekretaris: dashboard.html#sambung=<URL Web app>. Hanya alamat, tanpa rahasia.
+(function(){const h=location.hash||'';if(h.indexOf('#sambung=')!==0)return;
+  let u='';try{u=decodeURIComponent(h.slice(9))}catch(e){}
+  if(URL_RE.test(u)){S('trkUrl',u);if(u!==L('trkUrlLama',''))S('trkUrlLama',u)}
+  history.replaceState(null,'',location.pathname+location.search);})();
+function simpanSesi(token,akun){S('trkToken',token||'');SAYA=akun||null;S('trkAkun',akun?JSON.stringify(akun):'')}
+function keluarLokal(pesan){simpanSesi('',null);DATA=null;muatPada=null;tampilMasuk(pesan||'')}
+function tampilMasuk(pesan){
+  document.body.classList.add('belum-masuk');
+  VIEWS.forEach(x=>$('v-'+x).hidden=true);
+  if(!ADA_URL()){tampil('atur');document.body.classList.add('belum-masuk');$('v-atur').hidden=false;$('cMsg').className='msg';$('cMsg').textContent='Dashboard belum tahu alamat Sheet. Buka tautan dari Sekretaris, atau tempel URL di atas.';return}
+  $('v-masuk').hidden=false;$('mMsg').textContent=pesan||'';
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  setTimeout(()=>{const u=$('mUser');if(u&&!u.value)u.focus();else $('mSandi').focus()},50);
+}
+function sesiGagal(m){if(/^Sesi berakhir/.test(m)){keluarLokal(m);return true}if(/Ganti sandi sementara/.test(m)){bukaGantiSandi(true);return true}return false}
+async function panggil(body){
+  const c=cfg();
+  if(!URL_RE.test(c.url))throw new Error('Dashboard belum tersambung. Buka tautan dari Sekretaris.');
+  let r;
+  try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow',cache:'no-store'})}
+  catch(e){throw new Error('Tidak bisa terhubung ke Google Sheet. Periksa internet, lalu coba lagi.')}
+  let j;try{j=await r.json()}catch(e){throw new Error('Jawaban Sheet tidak terbaca. Coba lagi sebentar lagi.')}
+  if(j&&!j.ok&&(/Aksi tidak dikenal|ID kiriman tidak sah/.test(j.galat||'')||(!body.kode&&/[Kk]ode rahasia/.test(j.galat||''))))throw new Error('Code.gs di Sheet belum versi login. Perbarui Code.gs lalu buat New version di Manage deployments.');
+  if(!j||!j.ok)throw new Error(j&&j.galat?j.galat:'Ditolak oleh Sheet.');
+  return j;
+}
+// Hak akses (cermin aturan di Code.gs; Sheet tetap memeriksa ulang).
+function kolomBoleh(pic){
+  const a=SAYA;if(!a)return[];
+  if(a.peran==='Sekretaris')return['isi','pic','tenggat','status','prioritas','catatan'];
+  if(a.peran==='Pimpinan')return['prioritas','catatan'];
+  // Staf dan Kasubbag: keputusan subbagnya dan "Semua Subbag", semua kolom kecuali PIC.
+  if(!a.subbag||(pic!==a.subbag&&pic!==PIC_SEMUA_D()))return[];
+  return['isi','tenggat','status','prioritas','catatan'];
+}
+const PIC_SEMUA_D=()=>(DATA&&DATA.picSemua)||'Semua Subbag';
+const bisaTambah=()=>!!SAYA&&(SAYA.peran==='Sekretaris'||((SAYA.peran==='Kasubbag'||SAYA.peran==='Staf')&&!!SAYA.subbag));
+function aturTampilanPeran(){
+  const sek=!!SAYA&&SAYA.peran==='Sekretaris';
+  $('tabAkun').hidden=!sek;
+  $('addBtn').hidden=!bisaTambah();$('imporBtn').hidden=!bisaTambah();
+  if(SAYA){const t=$('hchipTx');t.textContent=SAYA.nama;t.append(el('span',{class:'pr'},' · '+SAYA.peran))}
+}
 
 async function muat(manual){manual=manual===true;
   const c=cfg();
-  if(!URL_RE.test(c.url)||!c.kode){tampil('atur');$('cMsg').textContent='Isi URL dan kode rahasia dulu.';renderDash();return}
+  if(!URL_RE.test(c.url)||!c.token){tampilMasuk('');return}
   if(sedang)return;sedang=true;const rb=$('reload');rb.disabled=true;rb.classList.add('busy');rb.querySelector('.tx').textContent='Memuat…';say('Memuat data…');
   if(!DATA)renderDash();
   try{
-    let r;
-    try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'daftar',kode:c.kode}),redirect:'follow',cache:'no-store'})}
-    catch(e){throw new Error('Tidak bisa terhubung ke Google Sheet. Periksa internet dan URL.')}
-    let j;try{j=await r.json()}catch(e){throw new Error('Jawaban Sheet tidak terbaca. Pastikan Web app di-deploy dengan "Execute as: Me" dan "Who has access: Anyone".')}
-    if(!j||!j.ok)throw new Error(j&&j.galat?j.galat:'Ditolak oleh Sheet.');
+    const j=await panggil({aksi:'daftar',token:c.token});
     if(!Array.isArray(j.keputusan))throw new Error('Code.gs di Sheet belum versi dashboard. Perbarui Code.gs lalu buat New version di Manage deployments.');
+    if(j.saya){simpanSesi(c.token,j.saya)}
+    document.body.classList.remove('belum-masuk');$('v-masuk').hidden=true;aturTampilanPeran();
+    if(!VIEWS.some(x=>x!=='masuk'&&!$('v-'+x).hidden))tampil('dash');
     DATA=j;if(/^\d{4}-\d{2}-\d{2}$/.test(j.hariIni||''))HARI=j.hariIni;muatPada=new Date();
     $('alert').hidden=true;say(j.keputusan.length+' keputusan dimuat.');renderAll();
     if(manual)toast('✓ Data diperbarui · '+j.keputusan.length+' keputusan · '+muatPada.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));
   }catch(e){
     sedang=false;
     const m=e.message||String(e);
+    if(sesiGagal(m))return;
     if(/ID kiriman tidak sah/.test(m)){showErr('Code.gs di Sheet belum versi dashboard. Perbarui Code.gs lalu buat New version di Manage deployments.')}
     else showErr(m);
     if(manual)toast('Gagal memuat: '+m);
@@ -454,13 +543,14 @@ async function muat(manual){manual=manual===true;
 function showErr(m){$('alertTx').textContent=m;$('alert').hidden=false;$('cMsg').textContent=m;$('cMsg').className='msg err';say(m)}
 
 // ---- navigasi ----
-const VIEWS=['dash','daftar','laporan','riwayat','atur'];
+const VIEWS=['masuk','dash','daftar','laporan','riwayat','akun','atur'];
 function tampil(v,opsi){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.body.classList.toggle('on-lap',v==='laporan');
   if(v==='laporan')renderLap();
-  if(v==='atur'){const c=cfg();$('cUrl').value=c.url;$('cKode').value=c.kode}
+  if(v==='atur'){$('cUrl').value=cfg().url}
+  if(v==='akun')muatAkun();
   if(opsi&&v==='daftar'){Object.assign(LF,{q:'',s:'',p:'',o:'tenggat'},opsi);syncLF();renderList()}
   if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
   window.scrollTo({top:0,behavior:'smooth'});
@@ -472,12 +562,42 @@ $('note').hidden=L('trkDashNoteOff','')==='1';
 $('noteX').onclick=()=>noteSet(true);$('noteOn').onclick=()=>noteSet(false);
 $('alertBtn').onclick=()=>tampil('atur');
 $('cSave').onclick=()=>{
-  const u=$('cUrl').value.trim(),k=$('cKode').value;
+  const u=$('cUrl').value.trim();
   if(!URL_RE.test(u)){$('cMsg').className='msg err';$('cMsg').textContent='URL harus alamat Web app Apps Script yang berakhiran /exec.';return}
-  if(!k){$('cMsg').className='msg err';$('cMsg').textContent='Isi kode rahasia.';return}
-  S('trkUrl',u);S('trkKode',k);$('cMsg').className='msg';$('cMsg').textContent='Memuat…';
-  muat().then(()=>{if(DATA&&$('alert').hidden){$('cMsg').textContent='✓ Tersambung.';tampil('dash')}});
+  const ganti=u!==cfg().url;S('trkUrl',u);$('cMsg').className='msg';$('cMsg').textContent='✓ Tersimpan.';
+  if(ganti||!cfg().token)keluarLokal('');else muat(true);
 };
+// ---- masuk, akun saya ----
+$('mLihat').onclick=()=>{const f=$('mSandi'),l=f.type==='password';f.type=l?'text':'password';$('mLihat').textContent=l?'Sembunyikan':'Lihat';$('mLihat').setAttribute('aria-pressed',String(l))};
+$('fMasuk').addEventListener('submit',async e=>{
+  e.preventDefault();const u=$('mUser').value.trim(),p=$('mSandi').value;
+  if(!u||!p){$('mMsg').textContent='Isi username dan sandi.';return}
+  const b=$('mBtn');b.disabled=true;b.textContent='Memeriksa…';$('mMsg').textContent='';
+  try{
+    const j=await panggil({aksi:'masuk',username:u,sandi:p});
+    simpanSesi(j.token,j.akun);$('mSandi').value='';$('v-masuk').hidden=true;document.body.classList.remove('belum-masuk');aturTampilanPeran();
+    if(j.akun.wajibGanti){bukaGantiSandi(true);return}
+    tampil('dash');muat();
+  }catch(x){$('mMsg').textContent=x.message||String(x)}
+  finally{b.disabled=false;b.textContent='Masuk'}
+});
+function bukaGantiSandi(wajib){
+  if(!SAYA)return;
+  const lama=el('input',{class:'fld',type:'password',autocomplete:'current-password'}),baru=el('input',{class:'fld',type:'password',autocomplete:'new-password',minlength:'8'}),ulang=el('input',{class:'fld',type:'password',autocomplete:'new-password'});
+  const dl=bukaDialog(wajib?'Buat sandi baru':'Akun saya',[
+    el('p',{class:'info'},el('b',null,SAYA.nama),' · '+SAYA.peran+(SAYA.subbag?' · '+SAYA.subbag:''),el('br'),'Username: '+SAYA.username),
+    wajib?el('p',{class:'hint'},'Anda masuk dengan sandi sementara. Buat sandi sendiri (minimal 8 karakter, tidak memuat NIP) sebelum melanjutkan.'):el('p',{class:'hint',style:'font-weight:700'},'Ganti sandi'),
+    el('label',null,wajib?'Sandi sementara':'Sandi lama',lama),el('label',null,'Sandi baru',baru),el('label',null,'Ulangi sandi baru',ulang)],
+    'Simpan sandi',async()=>{
+      if(baru.value!==ulang.value)throw new Error('Ulangan sandi baru tidak sama.');
+      const j=await panggil({aksi:'gantiSandi',token:cfg().token,lama:lama.value,baru:baru.value});
+      simpanSesi(cfg().token,j.akun);toast('✓ Sandi baru tersimpan.');
+      return ()=>{tampil('dash');muat()};
+    },{tanpaNama:true,wajib,ekstra:(d)=>el('button',{class:'btn',type:'button',onclick:async()=>{const t=cfg().token;keluarLokal('Anda sudah keluar.');d.close();try{await panggil({aksi:'keluar',token:t})}catch(e){}}},'Keluar')});
+  // Chrome hanya sekali mau menahan Escape: buka lagi bila ditutup sebelum sandi diganti.
+  if(wajib)dl.addEventListener('close',()=>{if(!dl.__ok&&SAYA&&cfg().token)setTimeout(()=>bukaGantiSandi(true),0)});
+}
+$('hchip').onclick=()=>bukaGantiSandi(false);
 
 // ---- dashboard ----
 function dipilih(){
@@ -514,19 +634,14 @@ const pembaca=id=>((DATA&&DATA.tandaBaca&&DATA.tandaBaca[id])||[]);
 const bersama=()=>DATA?DATA.keputusan.filter(d=>d.pic===picSemua()&&d.status!=='Selesai'&&(!d.tenggat||d.tenggat>=HARI))
   .sort((a,b)=>(b.tglRapat||'').localeCompare(a.tglRapat||'')||b.id.localeCompare(a.id)):[];
 const pbAktif=d=>(d.tenggat&&d.tenggat>=HARI)||(!!dasarTgl(d)&&selisih(dasarTgl(d))>=-BERSAMA_HARI);
-const namaSah=()=>pegawai().includes(namaSaya)?namaSaya:'';
+const namaSah=()=>SAYA?SAYA.nama:'';
 const sudahSaya=id=>!!namaSah()&&pembaca(id).some(x=>x.nama===namaSah());
 async function tandaiBaca(id){
-  const c=cfg(),nama=namaSah();
-  if(!nama){PB.msg='Pilih nama Anda dulu di kotak "Nama saya".';renderDash();return}
+  const nama=namaSah();
+  if(!nama){PB.msg='Masuk dulu.';renderDash();return}
   if(PB.kirim[id])return;PB.kirim[id]=true;PB.msg='';renderDash();say('Mencatat tanda baca…');
   try{
-    let r;
-    try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'tandaiBaca',kode:c.kode,id,nama}),redirect:'follow',cache:'no-store'})}
-    catch(e){throw new Error('Tidak bisa terhubung ke Google Sheet. Periksa internet, lalu coba lagi.')}
-    let j;try{j=await r.json()}catch(e){throw new Error('Jawaban Sheet tidak terbaca. Muat ulang dashboard untuk melihat apakah tanda sudah tercatat.')}
-    if(j&&!j.ok&&/ID kiriman tidak sah/.test(j.galat||''))throw new Error('Code.gs di Sheet belum mendukung Perhatian Bersama. Perbarui Code.gs dan buat versi deploy baru.');
-    if(!j||!j.ok)throw new Error(j&&j.galat?j.galat:'Ditolak oleh Sheet.');
+    const j=await kirimSheet({aksi:'tandaiBaca',id});
     if(!Array.isArray(j.pembaca))throw new Error('Code.gs di Sheet belum mendukung Perhatian Bersama. Perbarui Code.gs dan buat versi deploy baru.');
     DATA.tandaBaca=DATA.tandaBaca||{};DATA.tandaBaca[id]=j.pembaca;
     say('Tercatat: '+nama+' sudah membaca '+id+'.');
@@ -535,10 +650,9 @@ async function tandaiBaca(id){
 }
 function renderBersama(B,daftar){
   const peg=pegawai(),nama=namaSah();
-  const pilih=el('select',{'aria-label':'Nama saya',onchange:e=>{namaSaya=e.target.value;S('trkDashNama',namaSaya);PB.msg='';renderDash()}},
-    el('option',{value:''},peg.length?'Pilih nama Anda…':'Daftar pegawai kosong'),peg.map(n=>el('option',{value:n,selected:n===nama},n)));
+  const pilih=el('b',null,nama||'-');
   const bd=el('div',{class:'bd'});
-  if(!peg.length)bd.append(el('p',{class:'msg'},'Daftar pegawai belum diisi. Pemilik Sheet menulis nama pegawai di lembar Pengaturan, kolom J (satu nama per baris).'));
+  if(!peg.length)bd.append(el('p',{class:'msg'},'Daftar pegawai belum diisi. Sekretaris menambah akun pegawai di menu Akun.'));
   if(PB.msg)bd.append(el('p',{class:'msg',role:'alert'},PB.msg));
   const aktif=daftar.filter(pbAktif),lama=daftar.length-aktif.length;
   const wajib=nama?aktif.filter(d=>!sudahSaya(d.id)):aktif;
@@ -575,16 +689,16 @@ function renderBersama(B,daftar){
       PB.semua?'Ringkas':'Lihat semua ('+daftar.length+' pesan'+(lama?', termasuk '+lama+' pesan lama':'')+')')));
   B.append(el('section',{class:'pb',id:'perhatian','aria-labelledby':'pbJudul'},
     el('div',{class:'hd'},el('div',null,el('h2',{id:'pbJudul'},ico('i-warn'),'Perhatian Bersama'),el('p',null,'Wajib dibaca seluruh pegawai · '+(nama?wajib.length+' belum Anda baca dari '+aktif.length+' pesan berlaku':aktif.length+' pesan berlaku (rapat '+BERSAMA_HARI+' hari terakhir atau tenggat belum lewat)'))),
-      el('label',{class:'who'},'Nama saya',pilih)),bd));
+      el('span',{class:'who'},'Masuk sebagai ',pilih)),bd));
 }
 
 function renderDash(){
   const B=$('dashBody');B.textContent='';
   if(!DATA){
-    if(sedang||($('alert').hidden&&URL_RE.test(cfg().url)&&cfg().kode)){[0,1,2].forEach(()=>B.append(el('div',{class:'sk'})));return}
-    const ada=URL_RE.test(cfg().url)&&cfg().kode;
+    if(sedang||($('alert').hidden&&URL_RE.test(cfg().url)&&cfg().token)){[0,1,2].forEach(()=>B.append(el('div',{class:'sk'})));return}
+    const ada=URL_RE.test(cfg().url)&&cfg().token;
     B.append(el('div',{class:'card'},el('h2',null,ada?'Data belum bisa dimuat':'Belum tersambung'),
-      el('p',{class:'sub'},ada?'Lihat pesan di atas. Setelah diperbaiki, tekan Coba lagi.':'Buka menu Sambungan, lalu isi URL Decision Tracker dan kode rahasia.'),
+      el('p',{class:'sub'},ada?'Lihat pesan di atas. Setelah diperbaiki, tekan Coba lagi.':'Buka tautan dari Sekretaris, lalu masuk dengan NIP dan sandi.'),
       el('p',null,ada?el('button',{class:'btn p',type:'button',onclick:muat},ico('i-ref'),'Coba lagi'):null,' ',el('button',{class:'btn',type:'button',onclick:()=>tampil('atur')},ico('i-gear'),'Buka Sambungan'))));
     return;
   }
@@ -647,12 +761,7 @@ function renderDash(){
 // ---- ubah dan tambah keputusan ----
 const PRI=['Rendah','Sedang','Tinggi'];
 function daftarPicDash(){const s=new Set((DATA&&DATA.pic)||[]);if(DATA)DATA.keputusan.forEach(d=>{if(d.pic)s.add(d.pic)});return [...s]}
-function pilihNama(){
-  const peg=pegawai();
-  return el('label',null,'Nama Anda (dicatat di Riwayat)',
-    el('select',{class:'fld',required:true,onchange:e=>{namaSaya=e.target.value;S('trkDashNama',namaSaya)}},
-      el('option',{value:''},peg.length?'Pilih nama…':'Daftar pegawai kosong (Pengaturan, kolom J)'),peg.map(n=>el('option',{value:n,selected:n===namaSah()},n))));
-}
+function pilihNama(){return el('p',{class:'hint'},'Dicatat di Riwayat atas nama ',el('b',null,namaSah()||'-'),'.')}
 function selek(opsi,nilai,attr){return el('select',Object.assign({class:'fld'},attr||{}),opsi.map(([v,t])=>el('option',{value:v,selected:v===nilai},t)))}
 function bukaDialog(judul,isi,simpanTeks,onSimpan,opsi){
   opsi=opsi||{};
@@ -664,25 +773,20 @@ function bukaDialog(judul,isi,simpanTeks,onSimpan,opsi){
     el('div',{class:'db'},isi),
     el('div',{class:'df'},err,el('button',{class:'btn',type:'button',onclick:()=>dl.close()},'Batal'),tSimpan));
   f.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';
-    if(!opsi.tanpaNama&&!namaSah()){err.textContent='Pilih nama Anda dulu.';return}
+    if(!opsi.tanpaNama&&!namaSah()){err.textContent='Masuk dulu.';return}
     tSimpan.disabled=true;const lama=tSimpan.textContent;tSimpan.textContent=opsi.sibuk||'Menyimpan…';
-    try{const lanjut=await onSimpan(f);dl.close();if(typeof lanjut==='function')lanjut()}catch(x){err.textContent=x.message||String(x)}
+    try{const lanjut=await onSimpan(f);dl.__ok=true;dl.close();if(typeof lanjut==='function')lanjut()}catch(x){err.textContent=x.message||String(x)}
     finally{tSimpan.disabled=false;tSimpan.textContent=lama}});
   dl.addEventListener('close',()=>dl.remove());
+  if(opsi.wajib){f.querySelectorAll('.dh .x,.df > .btn:not(.p)').forEach(b=>{if(b.textContent==='Batal'||b.classList.contains('x'))b.remove()});dl.addEventListener('cancel',e=>e.preventDefault())}
   if(opsi.ekstra)f.querySelector('.df').insertBefore(opsi.ekstra(dl,err),tSimpan);
   dl.append(f);document.body.append(dl);dl.showModal();
   const first=f.querySelector('.db select:not([value]),.db textarea,.db input,.db select');if(first)first.focus();
+  return dl;
 }
 async function kirimSheet(body){
-  const c=cfg();
-  if(!URL_RE.test(c.url)||!c.kode)throw new Error('Dashboard belum tersambung. Buka menu Sambungan.');
-  let r;
-  try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({kode:c.kode},body)),redirect:'follow',cache:'no-store'})}
-  catch(e){throw new Error('Tidak bisa terhubung ke Google Sheet. Periksa internet, lalu coba lagi.')}
-  let j;try{j=await r.json()}catch(e){throw new Error('Jawaban Sheet tidak terbaca. Muat ulang dashboard untuk melihat apakah perubahan sudah masuk.')}
-  if(j&&!j.ok&&/ID kiriman tidak sah/.test(j.galat||'')&&body.aksi)throw new Error('Code.gs di Sheet belum mendukung fitur ini. Perbarui Code.gs dan buat versi deploy baru.');
-  if(!j||!j.ok)throw new Error(j&&j.galat?j.galat:'Ditolak oleh Sheet.');
-  return j;
+  try{return await panggil(Object.assign({token:cfg().token},body))}
+  catch(e){const m=e.message||String(e);if(/^Sesi berakhir/.test(m))setTimeout(()=>keluarLokal(m),0);throw e}
 }
 function toast(teks,aksi){
   let t=$('toast');if(!t){t=el('div',{id:'toast',class:'toast',role:'status','aria-live':'polite'});document.body.append(t)}
@@ -692,11 +796,11 @@ function toast(teks,aksi){
 const CEPAT={};
 async function ubahCepat(id,status){
   const d=DATA&&DATA.keputusan.find(x=>x.id===id);if(!d||CEPAT[id])return;
-  if(!namaSah()){bukaUbah(id,{status});return}
+  if(!kolomBoleh(d.pic).includes('status'))return;
   const lama=d.status||'Belum Mulai';if(lama===status)return;
   CEPAT[id]=true;renderList();say('Menyimpan status '+id+'…');
   try{
-    await kirimSheet({aksi:'ubah',id,nama:namaSah(),perubahan:{status}});
+    await kirimSheet({aksi:'ubah',id,perubahan:{status}});
     d.status=status;delete CEPAT[id];renderAll();
     toast(id+' ditandai '+status+'.',['Urungkan',()=>ubahCepat(id,lama)]);
     muat();
@@ -704,6 +808,7 @@ async function ubahCepat(id,status){
 }
 function bukaUbah(id,awalUbah){
   const d=DATA&&DATA.keputusan.find(x=>x.id===id);if(!d)return;
+  const boleh=kolomBoleh(d.pic);if(!boleh.length)return;
   const picOps=[['','Belum ditentukan']].concat(daftarPicDash().map(p=>[p,p]));
   const stOps=[...new Set(ST.concat(d.status||[]))].map(s=>[s,s]);
   const isi=el('textarea',{class:'fld',name:'isi',rows:'3',required:true,maxlength:'2000'},d.isi);
@@ -711,18 +816,20 @@ function bukaUbah(id,awalUbah){
   const tg=el('input',{class:'fld',type:'date',name:'tenggat',value:d.tenggat||''});
   const pr=selek([['','-']].concat(PRI.map(p=>[p,p])),d.prioritas,{name:'prioritas'});
   const ct=el('textarea',{class:'fld',name:'catatan',rows:'2',maxlength:'2000'},d.catatan||'');
+  [['isi',isi],['status',st],['pic',pic],['tenggat',tg],['prioritas',pr],['catatan',ct]].forEach(([k,f])=>{if(!boleh.includes(k)||(k==='pic'&&SAYA.peran!=='Sekretaris'))f.disabled=true});
   bukaDialog('Ubah '+d.id,[
     el('p',{class:'hint'},'Rapat: '+[d.judul,fmtTgl(d.tglRapat)].filter(Boolean).join(', ')),
     el('label',null,'Keputusan / tindak lanjut',isi),
     el('div',{class:'g2f'},el('label',null,'Status',st),el('label',null,'PIC',pic)),
     el('div',{class:'g2f'},el('label',null,'Tenggat',tg),el('label',null,'Prioritas',pr)),
     el('label',null,'Catatan',ct),
+    boleh.includes('isi')&&!boleh.includes('pic')?el('p',{class:'hak'},'PIC hanya bisa dipindah oleh Sekretaris.'):boleh.length<6?el('p',{class:'hak'},'Peran '+SAYA.peran+' hanya bisa mengubah: '+boleh.map(k=>({isi:'isi',pic:'PIC',tenggat:'tenggat',status:'status',prioritas:'prioritas',catatan:'catatan'})[k]).join(', ')+'.'):null,
     pilihNama()],'Simpan perubahan',async()=>{
       const baru={isi:isi.value.trim(),status:st.value,pic:pic.value,tenggat:tg.value,prioritas:pr.value,catatan:ct.value.trim()};
       if(!baru.isi)throw new Error('Isi keputusan tidak boleh kosong.');
-      const perubahan={};Object.keys(baru).forEach(k=>{if(baru[k]!==String(d[k]||'').trim())perubahan[k]=baru[k]});
+      const perubahan={};Object.keys(baru).forEach(k=>{if(boleh.includes(k)&&baru[k]!==String(d[k]||'').trim())perubahan[k]=baru[k]});
       if(!Object.keys(perubahan).length)return;
-      const j=await kirimSheet({aksi:'ubah',id:d.id,nama:namaSah(),perubahan});
+      const j=await kirimSheet({aksi:'ubah',id:d.id,perubahan});
       say(j.jumlah?d.id+' diubah: '+(j.kolom||[]).join(', ')+'.':'Tidak ada yang berubah.');
       await muat();
     });
@@ -739,17 +846,19 @@ function bukaTambah(awal){
   const jd=el('input',{class:'fld',type:'text',maxlength:'500',placeholder:'Judul rapat',value:ar.judul||''}),tgR=el('input',{class:'fld',type:'date',value:ar.tanggal||HARI}),jn=el('input',{class:'fld',type:'text',maxlength:'200',placeholder:'mis. Rapat Lainnya',value:ar.jenis||''});
   const baruBox=el('div',{class:'g2f'},el('label',{style:'grid-column:1/-1'},'Judul rapat',jd),el('label',null,'Tanggal rapat',tgR),el('label',null,'Jenis rapat',jn));
   const sinkR=()=>{baruBox.hidden=pilR.value!=='@baru'};pilR.onchange=sinkR;sinkR();
+  if(!bisaTambah()){say('Peran Anda tidak bisa menambah keputusan.');return}
   const rows=el('div',{style:'display:grid;gap:10px'});
-  const picOps=[['','Belum ditentukan']].concat(daftarPicDash().map(p=>[p,p]));
+  const kasub=SAYA.peran!=='Sekretaris';
+  const picOps=kasub?[[SAYA.subbag,SAYA.subbag]]:[['','Belum ditentukan']].concat(daftarPicDash().map(p=>[p,p]));
   const tambahBaris=v=>{
     v=v&&typeof v==='object'&&!v.type?v:{};
     const r=el('div',{class:'krow'});if(v.kutipan)r.dataset.kutipan=v.kutipan;
     const hapus=el('button',{class:'x',type:'button','aria-label':'Hapus baris',onclick:()=>{r.remove();nomori()}},'×');
     r.append(el('div',{class:'kh'},el('span',{class:'nm'}),hapus),
       el('label',null,'Keputusan / tindak lanjut',el('textarea',{class:'fld',rows:'2',maxlength:'2000','data-k':'keputusan'},v.keputusan||'')),
-      el('div',{class:'g2f'},el('label',null,'PIC',selek(picOps,v.pic||'',{'data-k':'pic'})),el('label',null,'Tenggat',el('input',{class:'fld',type:'date','data-k':'tenggat',value:v.tenggat||''}))),
+      el('div',{class:'g2f'},el('label',null,'PIC',selek(picOps,kasub?SAYA.subbag:(v.pic||''),{'data-k':'pic'})),el('label',null,'Tenggat',el('input',{class:'fld',type:'date','data-k':'tenggat',value:v.tenggat||''}))),
       el('label',null,'Prioritas',selek([['','-']].concat(PRI.map(p=>[p,p])),v.prioritas||'',{'data-k':'prioritas'})),
-      v.kutipan?el('p',{class:'kut'},'Dasar: “'+v.kutipan+'”'):null);
+      v.kutipan?el('p',{class:'kut'},'Dasar: “'+v.kutipan+'”'):'');
     rows.append(r);nomori();if(!awal){const t=r.querySelector('textarea');if(t)t.focus()}
   };
   const nomori=()=>{const rs=[...rows.children];rs.forEach((r,i)=>{r.querySelector('.nm').textContent='Keputusan '+(i+1);r.querySelector('.x').hidden=rs.length<2})};
@@ -767,7 +876,7 @@ function bukaTambah(awal){
       if(kep.length>100)throw new Error('Maksimal 100 keputusan sekali simpan. Hapus sebagian baris.');
       if(!kep.length)throw new Error('Isi minimal satu keputusan.');
       const idK=(crypto.randomUUID?crypto.randomUUID():'dash-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10));
-      const j=await kirimSheet({idKiriman:idK,pengirim:namaSah(),sumber:'dashboard',rapat:r0,keputusan:kep});
+      const j=await kirimSheet({aksi:'tambah',idKiriman:idK,rapat:r0,keputusan:kep});
       say(j.jumlah+' keputusan ditambahkan'+(j.id&&j.id.length?': '+j.id.join(', '):'')+'.');
       await muat();
     });
@@ -876,7 +985,7 @@ function renderList(){
   $('cnt').textContent='';
   $('cnt').append(...[aktifF?el('b',null,'Filter aktif: '+a.length+' dari '+DATA.keputusan.length+' keputusan. '):a.length+' keputusan. ',
     aktifF?el('button',{class:'btn clr',type:'button',onclick:()=>{Object.assign(LF,{q:'',s:'',p:''});syncLF();renderList()}},'× Hapus filter'):null,
-    aktifF?' ':(namaSah()?'Tombol Berjalan/Selesai mencatat atas nama '+namaSah()+'. ':'Pilih "Nama saya" di Dashboard agar tombol Berjalan/Selesai langsung tersimpan. '),
+    aktifF?' ':(SAYA?(SAYA.peran==='Sekretaris'?'Anda bisa mengubah semua keputusan. ':SAYA.peran==='Pimpinan'?'Anda bisa memberi catatan dan prioritas. ':'Anda bisa mengubah keputusan '+(SAYA.subbag||'subbag Anda')+' dan Semua Subbag. '):''),
     DATA.sheetUrl?el('a',{href:DATA.sheetUrl,target:'_blank',rel:'noopener'},'Buka Sheet'):null].filter(x=>x!=null));
   const frag=document.createDocumentFragment();
   a.slice(0,500).forEach(d=>{
@@ -884,14 +993,14 @@ function renderList(){
     if(grup){const k=(d.tglRapat||'')+'|'+(d.judul||'');if(k!==kunciLalu){kunciLalu=k;
       const g=a.filter(x=>(x.tglRapat||'')+'|'+(x.judul||'')===k),sl=g.filter(x=>x.status==='Selesai').length;
       frag.append(el('h3',{class:'grp',title:d.judul||''},el('span',null,rapatPendek(d)||'Tanpa rapat'),el('small',null,sl+' dari '+g.length+' selesai')))}}
-    const st=d.status||'Belum Mulai',sib=!!CEPAT[d.id];
+    const st=d.status||'Belum Mulai',sib=!!CEPAT[d.id],hk=kolomBoleh(d.pic),bisaSt=hk.includes('status');
     frag.append(el('article',{class:'item'+(lt?' is-late':''),'data-id':d.id,style:lt?null:'border-left-color:'+(SC[d.status]||'var(--s0)')},
       el('div',{class:'hd'},el('span',{class:'chip id plain'},d.id),chipStatus(d.status),lt?el('span',{class:'chip late'},'Terlambat '+(-selisih(d.tenggat))+' hari'):null,
         d.prioritas?el('span',{class:'chip plain',style:'background:var(--bg2);border:1px solid var(--bd)'},'Prioritas '+d.prioritas):null,
         el('span',{class:'acts'},
-          (st==='Belum Mulai'||st==='Ditunda')?el('button',{class:'btn qk',type:'button',disabled:sib,'aria-label':'Tandai '+d.id+' Berjalan',onclick:()=>ubahCepat(d.id,'Berjalan')},ico('i-play'),'Berjalan'):null,
-          st!=='Selesai'?el('button',{class:'btn qk ok',type:'button',disabled:sib,'aria-label':'Tandai '+d.id+' Selesai',onclick:()=>ubahCepat(d.id,'Selesai')},ico('i-check'),sib?'Menyimpan…':'Selesai'):null,
-          el('button',{class:'btn ed',type:'button','aria-label':'Ubah '+d.id,onclick:()=>bukaUbah(d.id)},'Ubah'))),
+          bisaSt&&(st==='Belum Mulai'||st==='Ditunda')?el('button',{class:'btn qk',type:'button',disabled:sib,'aria-label':'Tandai '+d.id+' Berjalan',onclick:()=>ubahCepat(d.id,'Berjalan')},ico('i-play'),'Berjalan'):null,
+          bisaSt&&st!=='Selesai'?el('button',{class:'btn qk ok',type:'button',disabled:sib,'aria-label':'Tandai '+d.id+' Selesai',onclick:()=>ubahCepat(d.id,'Selesai')},ico('i-check'),sib?'Menyimpan…':'Selesai'):null,
+          hk.length?el('button',{class:'btn ed',type:'button','aria-label':'Ubah '+d.id,onclick:()=>bukaUbah(d.id)},SAYA&&SAYA.peran==='Pimpinan'?'Catatan':'Ubah'):null)),
       el('p',{class:'isi'},d.isi),
       el('div',{class:'meta'},
         el('span',null,'PIC: ',el('b',null,d.pic||'belum ditentukan')),
@@ -1073,13 +1182,72 @@ function renderLog(){
       x.oleh?el('div',{class:'ch'},'oleh '+x.oleh):null))));
 }
 
-function renderAll(){$('hchip').hidden=!DATA;if(DATA)$('hchipTx').textContent='Tersambung · '+(muatPada?muatPada.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'Sheet kantor');renderDash();syncLF();renderList();renderLog();if(!$('v-laporan').hidden)renderLap()}
+// ---- kelola akun (Sekretaris) ----
+let AKUN=[];
+async function muatAkun(){
+  if(!SAYA||SAYA.peran!=='Sekretaris')return;
+  $('aCnt').textContent='Memuat akun…';
+  try{const j=await kirimSheet({aksi:'akunDaftar'});AKUN=j.akun||[];renderAkun()}catch(e){$('aCnt').textContent=e.message||String(e)}
+}
+function renderAkun(){
+  const q=$('aQ').value.trim().toLowerCase(),T=$('aTab');T.textContent='';
+  const a=AKUN.filter(x=>!q||(x.nama+' '+x.username).toLowerCase().includes(q)).sort((x,y)=>PERAN_URUT.indexOf(x.peran)-PERAN_URUT.indexOf(y.peran)||x.nama.localeCompare(y.nama,'id',{numeric:true}));
+  $('aCnt').textContent=a.length+' akun · '+AKUN.filter(x=>x.aktif).length+' aktif';
+  T.append(el('thead',null,el('tr',null,['Nama','Username','Peran','Subbag','Status','Terakhir masuk',''].map(h=>el('th',null,h)))));
+  const tb=el('tbody');
+  a.forEach(x=>tb.append(el('tr',{class:x.aktif?'':'off'},
+    el('td',null,el('b',null,x.nama)),el('td',{class:'u'},x.username),el('td',null,x.peran),el('td',null,x.subbag||'-'),
+    el('td',null,!x.aktif?'Nonaktif':!x.adaSandi?'Belum ada sandi':x.wajibGanti?'Sandi sementara':'Aktif'),
+    el('td',null,x.terakhir?fmtWkt(x.terakhir):'-'),
+    el('td',null,el('span',{class:'acts'},el('button',{class:'btn qk',type:'button',onclick:()=>bukaAkun(x)},'Ubah'),
+      x.username!==SAYA.username?el('button',{class:'btn qk',type:'button',onclick:()=>resetSandi(x)},x.adaSandi?'Atur ulang sandi':'Buat sandi'):null)))));
+  T.append(tb);
+}
+const PERAN_URUT=['Sekretaris','Kasubbag','Staf','Pimpinan'];
+function tampilSandi(judul,nama,user,sandi){
+  bukaDialog(judul,[el('p',null,'Sandi sementara untuk ',el('b',null,nama),' ('+user+'):'),el('p',{class:'sandi'},sandi),
+    el('p',{class:'hint'},'Catat atau salin sekarang. Sandi ini tidak bisa dilihat lagi dan wajib diganti saat masuk pertama. Sampaikan langsung ke yang bersangkutan.')],
+    'Salin sandi',async()=>{try{await navigator.clipboard.writeText(sandi);toast('Sandi disalin.')}catch(e){throw new Error('Tidak bisa menyalin otomatis. Pilih teks sandi lalu salin.')}},{tanpaNama:true});
+}
+function bukaAkun(x){
+  const baru=!x;x=x||{username:'',nama:'',peran:'Staf',subbag:'',aktif:true};
+  const pics=daftarPicDash().filter(p=>p!==(DATA&&DATA.picSemua||'Semua Subbag')&&p!=='Lainnya');
+  const u=el('input',{class:'fld',type:'text',value:x.username,inputmode:'numeric',autocomplete:'off',spellcheck:'false',placeholder:'NIP (18 digit) atau akun jabatan',disabled:!baru});
+  const n=el('input',{class:'fld',type:'text',value:x.nama,maxlength:'100'});
+  const pr=selek(PERAN_URUT.map(p=>[p,p]),x.peran),sb=selek([['','-']].concat(pics.map(p=>[p,p])),x.subbag);
+  const ak=el('input',{type:'checkbox',checked:x.aktif});
+  const sink=()=>{sb.disabled=pr.value==='Sekretaris'||pr.value==='Pimpinan';if(sb.disabled)sb.value=''};pr.onchange=sink;sink();
+  if(!baru&&x.username===SAYA.username){pr.disabled=true;ak.disabled=true}
+  bukaDialog(baru?'Tambah akun':'Ubah akun '+x.username,[
+    el('label',null,'Username',u),el('label',null,'Nama (sama dengan yang dipakai di tanda baca)',n),
+    el('div',{class:'g2f'},el('label',null,'Peran',pr),el('label',null,'Subbag (Staf dan Kasubbag)',sb)),
+    el('label',{style:'display:flex;gap:8px;align-items:center'},ak,'Akun aktif (nonaktif = tidak bisa masuk, sesi langsung berakhir)'),
+    el('p',{class:'hak'},'Semua akun bisa melihat semua keputusan. Staf dan Kasubbag: ubah dan tambah keputusan subbagnya, serta ubah keputusan Semua Subbag. Sekretaris: semua, termasuk memindah PIC dan kelola akun. Pimpinan: beri catatan dan prioritas.')],
+    baru?'Buat akun':'Simpan',async()=>{
+      const j=await kirimSheet({aksi:'akunSimpan',baru,akun:{username:u.value,nama:n.value,peran:pr.value,subbag:sb.value,aktif:ak.checked}});
+      await muatAkun();
+      if(j.sandi)return ()=>tampilSandi('Akun dibuat',n.value.trim(),j.username,j.sandi);
+      toast('✓ Akun '+j.username+' disimpan.');
+    },{tanpaNama:true});
+}
+function resetSandi(x){
+  bukaDialog('Atur ulang sandi',[el('p',null,'Buat sandi sementara baru untuk ',el('b',null,x.nama),' ('+x.username+')? Sandi lama tidak berlaku dan semua perangkatnya keluar.')],
+    'Atur ulang',async()=>{const j=await kirimSheet({aksi:'akunReset',username:x.username});await muatAkun();return ()=>tampilSandi('Sandi diatur ulang',x.nama,j.username,j.sandi)},{tanpaNama:true});
+}
+$('akunAdd').onclick=()=>bukaAkun(null);
+$('aQ').addEventListener('input',renderAkun);
+$('linkBtn').onclick=async()=>{
+  const t=location.origin+location.pathname+'#sambung='+encodeURIComponent(cfg().url);
+  try{await navigator.clipboard.writeText(t);toast('✓ Tautan disalin. Kirim ke grup pegawai; isinya hanya alamat Sheet, tanpa sandi.')}
+  catch(e){bukaDialog('Tautan untuk pegawai',[el('p',{class:'hint'},'Salin tautan ini lalu kirim ke pegawai:'),el('textarea',{class:'fld',rows:'3',readonly:true},t)],'Tutup',async()=>{},{tanpaNama:true})}
+};
+
+function renderAll(){$('hchip').hidden=!SAYA;if(SAYA){const t=$('hchipTx');t.textContent=SAYA.nama;t.append(el('span',{class:'pr'},' · '+SAYA.peran));$('hchip').title='Akun saya (ganti sandi atau keluar)'+(muatPada?' · data '+muatPada.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'')}renderDash();syncLF();renderList();renderLog();if(!$('v-laporan').hidden)renderLap()}
 
 // ---- mulai ----
 const awal=(location.hash||'').slice(1);
-tampil(VIEWS.includes(awal)?awal:'dash');
-renderAll();
-muat();
+if(cfg().token&&ADA_URL()){document.body.classList.remove('belum-masuk');aturTampilanPeran();tampil(VIEWS.includes(awal)&&awal!=='masuk'?awal:'dash');renderAll();muat()}
+else{renderAll();tampilMasuk('')}
 setInterval(()=>{if(document.visibilityState==='visible'&&DATA)muat()},5*60*1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DATA&&muatPada&&Date.now()-muatPada>120000)muat()});
 window.TrkDash={telat,dipilih,dataLap,LP,get data(){return DATA}};

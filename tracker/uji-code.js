@@ -40,13 +40,17 @@ function muat(sheetAwal) {
   }
   Object.entries(sheetAwal).forEach(([n, b]) => { lembar[n] = buatLembar(n, b); });
   const cache = new Map();
+  const props = new Map();
   const ctx = {
     console,
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v),
+      deleteProperty: k => props.delete(k), getProperties: () => Object.fromEntries(props) }) },
     CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
     Utilities: {
       sleep() {},
+      getUuid: () => crypto.randomUUID(),
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)),
       formatDate: (d, z, f) => {
@@ -60,7 +64,7 @@ function muat(sheetAwal) {
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
-  return { m: ctx.module.exports, lembar, cache };
+  return { m: ctx.module.exports, lembar, cache, props };
 }
 
 const KODE = 'kode-rahasia-contoh-123';
@@ -356,4 +360,201 @@ test('tambah dari dashboard: kiriman biasa, Riwayat menyebut dashboard', () => {
   assert.strictEqual(lembar.Riwayat.data[1][6], 'Pegawai Contoh A (lewat dashboard)');
   post(m, kiriman({ idKiriman: 'a1b2c3d4-0000-4000-8000-000000000002' }));
   assert.strictEqual(lembar.Riwayat.data[2][6], 'Pengirim Contoh (lewat Notula Otomatis)');
+});
+
+/* ===================== Login, sesi, dan hak akses ===================== */
+
+const SUB_A = 'Perencanaan, Data and Informasi'.replace('and', 'dan');
+const SUB_B = 'Keuangan, Umum dan Logistik';
+// Akun contoh (data dummy). Sandi awal sudah di-hash dengan hashSandi_ milik Code.gs.
+function sheetAkun() {
+  const base = sheetBaru();
+  const { m } = muat({});
+  const h = s => m.hashSandi_(s, 'garamcontoh', 5);
+  base['Tanda Baca'] = [m.KOL_BACA.slice()];
+  base.Akun = [m.KOL_AKUN.slice(),
+    ['100000000000000001', 'Staf Contoh A', 'Staf', SUB_A, 'Ya', h('sandi-staf-a1'), 'Tidak', ''],
+    ['100000000000000002', 'Kasubbag Contoh A', 'Kasubbag', SUB_A, 'Ya', h('sandi-kasub-a1'), 'Tidak', ''],
+    ['100000000000000003', 'Sekretaris Contoh', 'Sekretaris', '', 'Ya', h('sandi-sekre-01'), 'Tidak', ''],
+    ['ketua', 'Ketua Contoh', 'Pimpinan', '', 'Ya', h('sandi-ketua-01'), 'Tidak', ''],
+    ['100000000000000004', 'Staf Baru Contoh', 'Staf', SUB_B, 'Ya', h('sementara-01'), 'Ya', ''],
+    ['100000000000000005', 'Staf Nonaktif Contoh', 'Staf', SUB_B, 'Tidak', h('sandi-nonaktif'), 'Tidak', ''],
+    [100000000000000006, 'NIP Angka Contoh', 'Staf', SUB_B, 'Ya', h('sandi-angka-01'), 'Tidak', '']];
+  return base;
+}
+function siapDenganKeputusan() {
+  const S = sheetAkun();
+  const r = muat(S);
+  post(r.m, kiriman({ keputusan: [
+    { keputusan: 'Tugas subbag A', pic: SUB_A },
+    { keputusan: 'Tugas subbag B', pic: SUB_B },
+    { keputusan: 'Pesan untuk semua', pic: 'Semua Subbag' }] }));
+  return r;
+}
+const masuk = (m, username, sandi) => post(m, { aksi: 'masuk', username, sandi });
+
+test('sandi: hash bergaram, cocok hanya dengan sandi yang benar', () => {
+  const { m } = muat({});
+  const h = m.hashSandi_('rahasia-panjang', 'garam1', 10);
+  assert.match(h, /^v1\$10\$garam1\$[0-9a-f]{64}$/);
+  assert.ok(m.cocokSandi_('rahasia-panjang', h));
+  assert.ok(!m.cocokSandi_('rahasia-panjanG', h));
+  assert.notStrictEqual(m.hashSandi_('rahasia-panjang', 'garam2', 10), h);
+  assert.ok(!m.cocokSandi_('x', 'bukan-format'));
+  assert.match(m.sandiSementara_(), /^[a-z2-9]{5}-[a-z2-9]{5}$/);
+});
+
+test('username: NIP berspasi dibakukan, NIP yang terbaca angka ditolak', () => {
+  const { m } = muat({});
+  assert.strictEqual(m.bakuUsername_(' 1000 0000 0000 0000 01 '), '100000000000000001');
+  assert.strictEqual(m.bakuUsername_('Ketua'), 'ketua');
+  assert.strictEqual(m.bakuUsername_(100000000000000006), '');
+  const akun = m.susunAkun_(sheetAkun().Akun.slice(1));
+  assert.ok(!akun.some(a => a.nama === 'NIP Angka Contoh'));
+});
+
+test('masuk: berhasil memberi token; salah sandi dan akun nonaktif ditolak dengan pesan yang sama', () => {
+  const { m, props } = muat(sheetAkun());
+  const ok = masuk(m, '1000 0000 0000 0000 01', 'sandi-staf-a1');
+  assert.ok(ok.ok, ok.galat);
+  assert.match(ok.token, /^[0-9a-f]{64}$/);
+  sama(ok.akun, { username: '100000000000000001', nama: 'Staf Contoh A', peran: 'Staf', subbag: SUB_A, wajibGanti: false });
+  assert.ok(!JSON.stringify(ok).includes('v1$'), 'hash tidak boleh terkirim');
+  assert.ok(![...props.keys()].some(k => k.includes(ok.token)), 'token disimpan sebagai hash');
+  for (const [u, p] of [['100000000000000001', 'salah-sandi'], ['100000000000000005', 'sandi-nonaktif'], ['tidakada', 'apa-saja-123']]) {
+    const r = masuk(m, u, p);
+    assert.strictEqual(r.ok, false); assert.strictEqual(r.galat, 'Username atau sandi salah.');
+  }
+});
+
+test('masuk: dikunci setelah 5 sandi salah, sandi benar pun ditolak sementara', () => {
+  const { m } = muat(sheetAkun());
+  for (let i = 0; i < 5; i++) masuk(m, '100000000000000002', 'salah-' + i);
+  const r = masuk(m, '100000000000000002', 'sandi-kasub-a1');
+  assert.strictEqual(r.ok, false);
+  assert.match(r.galat, /Terlalu banyak sandi salah/);
+});
+
+test('sesi: token palsu, keluar, dan akun dinonaktifkan mengakhiri sesi', () => {
+  const { m, lembar } = muat(sheetAkun());
+  assert.match(post(m, { aksi: 'daftar', token: 'f'.repeat(64) }).galat, /Sesi berakhir/);
+  const t = masuk(m, '100000000000000001', 'sandi-staf-a1').token;
+  const d = post(m, { aksi: 'daftar', token: t });
+  assert.ok(d.ok, d.galat);
+  assert.strictEqual(d.saya.nama, 'Staf Contoh A');
+  assert.strictEqual(d.sheetUrl, '', 'tautan Sheet hanya untuk Sekretaris');
+  assert.ok(post(m, { aksi: 'keluar', token: t }).ok);
+  assert.match(post(m, { aksi: 'daftar', token: t }).galat, /Sesi berakhir/);
+  const t2 = masuk(m, '100000000000000001', 'sandi-staf-a1').token;
+  lembar.Akun.data[1][4] = 'Tidak';
+  assert.match(post(m, { aksi: 'daftar', token: t2 }).galat, /Sesi berakhir/);
+});
+
+test('sandi sementara: wajib diganti sebelum bisa membaca data', () => {
+  const { m, lembar } = muat(sheetAkun());
+  const r = masuk(m, '100000000000000004', 'sementara-01');
+  assert.ok(r.ok); assert.strictEqual(r.akun.wajibGanti, true);
+  assert.match(post(m, { aksi: 'daftar', token: r.token }).galat, /Ganti sandi sementara/);
+  assert.match(post(m, { aksi: 'gantiSandi', token: r.token, lama: 'keliru', baru: 'sandi-baru-kuat' }).galat, /Sandi lama salah/);
+  assert.match(post(m, { aksi: 'gantiSandi', token: r.token, lama: 'sementara-01', baru: 'pendek' }).galat, /minimal 8/);
+  assert.match(post(m, { aksi: 'gantiSandi', token: r.token, lama: 'sementara-01', baru: 'x100000000000000004' }).galat, /NIP/);
+  const g = post(m, { aksi: 'gantiSandi', token: r.token, lama: 'sementara-01', baru: 'sandi-baru-kuat' });
+  assert.ok(g.ok, g.galat); assert.strictEqual(g.akun.wajibGanti, false);
+  assert.strictEqual(lembar.Akun.data[5][6], 'Tidak');
+  assert.ok(post(m, { aksi: 'daftar', token: r.token }).ok);
+  assert.ok(masuk(m, '100000000000000004', 'sandi-baru-kuat').ok);
+  assert.strictEqual(masuk(m, '100000000000000004', 'sementara-01').ok, false);
+});
+
+test('hak ubah: Staf mengubah keputusan subbagnya dan Semua Subbag, bukan subbag lain', () => {
+  const { m, lembar } = siapDenganKeputusan();
+  const t = masuk(m, '100000000000000001', 'sandi-staf-a1').token;
+  const ok = post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0001', perubahan: { status: 'Selesai', catatan: 'Beres' } });
+  assert.ok(ok.ok, ok.galat);
+  assert.match(lembar.Riwayat.data.at(-1)[6], /^Staf Contoh A/);
+  assert.ok(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0001', perubahan: { isi: 'Tugas A baru', tenggat: '2026-12-30', prioritas: 'Tinggi' } }).ok);
+  assert.match(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0001', perubahan: { pic: SUB_B } }).galat, /hanya bisa oleh Sekretaris/);
+  assert.match(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0002', perubahan: { status: 'Selesai' } }).galat, /tidak berhak/);
+  assert.ok(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0003', perubahan: { status: 'Berjalan' } }).ok, 'Semua Subbag boleh diubah pegawai');
+  assert.match(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0003', perubahan: { pic: SUB_A } }).galat, /hanya bisa oleh Sekretaris/);
+  // nama dari sesi, bukan dari kiriman
+  post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0001', nama: 'Orang Lain', perubahan: { catatan: 'Lagi' } });
+  assert.match(lembar.Riwayat.data.at(-1)[6], /^Staf Contoh A/);
+});
+
+test('hak ubah: Kasubbag sama dengan Staf', () => {
+  const { m } = siapDenganKeputusan();
+  const t = masuk(m, '100000000000000002', 'sandi-kasub-a1').token;
+  assert.ok(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0001', perubahan: { isi: 'Tugas A diperbarui', tenggat: '2026-12-30', prioritas: 'Tinggi' } }).ok);
+  assert.match(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0001', perubahan: { pic: SUB_B } }).galat, /hanya bisa oleh Sekretaris/);
+  assert.match(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0002', perubahan: { status: 'Berjalan' } }).galat, /tidak berhak/);
+});
+
+test('hak ubah: Pimpinan memberi catatan/prioritas di mana saja; Sekretaris bebas', () => {
+  const { m } = siapDenganKeputusan();
+  const tk = masuk(m, 'ketua', 'sandi-ketua-01').token;
+  assert.ok(post(m, { aksi: 'ubah', token: tk, id: 'KPT-2026-0002', perubahan: { catatan: 'Arahan Ketua', prioritas: 'Tinggi' } }).ok);
+  assert.match(post(m, { aksi: 'ubah', token: tk, id: 'KPT-2026-0002', perubahan: { status: 'Selesai' } }).galat, /Pimpinan tidak boleh/);
+  const ts = masuk(m, '100000000000000003', 'sandi-sekre-01').token;
+  assert.ok(post(m, { aksi: 'ubah', token: ts, id: 'KPT-2026-0003', perubahan: { status: 'Berjalan', pic: SUB_B } }).ok);
+});
+
+test('tambah: Staf dan Kasubbag hanya untuk subbagnya, Pimpinan ditolak, pengirim dari akun', () => {
+  const { m, lembar } = muat(sheetAkun());
+  const tambah = (t, pic, id) => post(m, Object.assign(kiriman({ idKiriman: id, keputusan: [{ keputusan: 'Baru', pic }] }), { aksi: 'tambah', token: t, kode: undefined, pengirim: 'Palsu' }));
+  const tk = masuk(m, '100000000000000002', 'sandi-kasub-a1').token;
+  const ok = tambah(tk, SUB_A, 'tambah-0000-0001');
+  assert.ok(ok.ok, ok.galat);
+  const kOleh = lembar.Keputusan.data[0].indexOf('Dikirim Oleh');
+  assert.strictEqual(lembar.Keputusan.data.at(-1)[kOleh], 'Kasubbag Contoh A');
+  assert.match(tambah(tk, SUB_B, 'tambah-0000-0002').galat, /PIC harus/);
+  const ts = masuk(m, '100000000000000001', 'sandi-staf-a1').token;
+  assert.ok(tambah(ts, SUB_A, 'tambah-0000-0003').ok);
+  assert.match(tambah(ts, 'Semua Subbag', 'tambah-0000-0006').galat, /PIC harus/);
+  const tp = masuk(m, 'ketua', 'sandi-ketua-01').token;
+  assert.match(tambah(tp, SUB_A, 'tambah-0000-0007').galat, /Pimpinan tidak boleh menambah/);
+  // kiriman biasa tanpa aksi dengan token ditolak; kode rahasia tetap jalan (aplikasi Notula)
+  assert.match(post(m, Object.assign(kiriman({ idKiriman: 'tambah-0000-0004' }), { token: tk, kode: undefined })).galat, /Tambah keputusan/);
+  assert.ok(post(m, kiriman({ idKiriman: 'tambah-0000-0005' })).ok);
+});
+
+test('Perhatian Bersama: tanda baca memakai nama akun; Pimpinan tidak dihitung sebagai pegawai', () => {
+  const { m, lembar } = siapDenganKeputusan();
+  const t = masuk(m, 'ketua', 'sandi-ketua-01').token;
+  const r = post(m, { aksi: 'tandaiBaca', token: t, id: 'KPT-2026-0003', nama: 'Nama Palsu' });
+  assert.ok(r.ok, r.galat);
+  assert.strictEqual(lembar['Tanda Baca'].data.at(-1)[2], 'Ketua Contoh');
+  const d = post(m, { aksi: 'daftar', token: t });
+  assert.ok(d.pegawai.includes('Staf Contoh A'));
+  assert.ok(!d.pegawai.includes('Ketua Contoh'));
+  assert.ok(!d.pegawai.includes('Staf Nonaktif Contoh'));
+});
+
+test('kelola akun: hanya Sekretaris; akun baru dan atur ulang sandi memberi sandi sementara', () => {
+  const { m, lembar } = muat(sheetAkun());
+  const tStaf = masuk(m, '100000000000000001', 'sandi-staf-a1').token;
+  assert.match(post(m, { aksi: 'akunDaftar', token: tStaf }).galat, /Hanya Sekretaris/);
+  const ts = masuk(m, '100000000000000003', 'sandi-sekre-01').token;
+  const daftar = post(m, { aksi: 'akunDaftar', token: ts });
+  assert.ok(daftar.ok); assert.ok(!JSON.stringify(daftar).includes('v1$'));
+  assert.match(post(m, { aksi: 'akunSimpan', token: ts, baru: true, akun: { username: '1000 0000 0000 0000 07', nama: 'Pegawai Baru Contoh', peran: 'Staf', subbag: '' } }).galat, /Pilih subbag/);
+  const b = post(m, { aksi: 'akunSimpan', token: ts, baru: true, akun: { username: '1000 0000 0000 0000 07', nama: 'Pegawai Baru Contoh', peran: 'Staf', subbag: SUB_B } });
+  assert.ok(b.ok, b.galat); assert.match(b.sandi, /^[a-z2-9]{5}-[a-z2-9]{5}$/);
+  assert.strictEqual(lembar.Akun.data.at(-1)[0], '100000000000000007');
+  const mb = masuk(m, '100000000000000007', b.sandi);
+  assert.ok(mb.ok); assert.strictEqual(mb.akun.wajibGanti, true);
+  assert.match(post(m, { aksi: 'akunSimpan', token: ts, baru: true, akun: { username: '100000000000000007', nama: 'X', peran: 'Staf', subbag: SUB_B } }).galat, /sudah dipakai/);
+  // atur ulang: sesi lama berakhir, sandi lama tidak berlaku
+  const tLama = masuk(m, '100000000000000001', 'sandi-staf-a1').token;
+  const rs = post(m, { aksi: 'akunReset', token: ts, username: '100000000000000001' });
+  assert.ok(rs.ok, rs.galat);
+  assert.match(post(m, { aksi: 'daftar', token: tLama }).galat, /Sesi berakhir/);
+  assert.strictEqual(masuk(m, '100000000000000001', 'sandi-staf-a1').ok, false);
+  assert.ok(masuk(m, '100000000000000001', rs.sandi).ok);
+  // tidak bisa menurunkan atau menonaktifkan diri sendiri
+  assert.match(post(m, { aksi: 'akunSimpan', token: ts, akun: { username: '100000000000000003', nama: 'Sekretaris Contoh', peran: 'Staf', subbag: SUB_A } }).galat, /akun sendiri/);
+  // nonaktifkan orang lain: sesinya berakhir
+  const tk = masuk(m, 'ketua', 'sandi-ketua-01').token;
+  assert.ok(post(m, { aksi: 'akunSimpan', token: ts, akun: { username: 'ketua', nama: 'Ketua Contoh', peran: 'Pimpinan', subbag: '', aktif: false } }).ok);
+  assert.match(post(m, { aksi: 'daftar', token: tk }).galat, /Sesi berakhir/);
 });

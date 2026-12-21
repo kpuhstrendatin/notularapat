@@ -16,7 +16,7 @@
  */
 
 const ZONA = 'Asia/Makassar';
-const LEMBAR = { KEP: 'Keputusan', RIW: 'Riwayat', ATUR: 'Pengaturan', RING: 'Ringkasan', BACA: 'Tanda Baca' };
+const LEMBAR = { KEP: 'Keputusan', RIW: 'Riwayat', ATUR: 'Pengaturan', RING: 'Ringkasan', BACA: 'Tanda Baca', AKUN: 'Akun' };
 
 // Urutan kolom lembar Keputusan. Jangan digeser setelah dipakai; tambah di kanan saja.
 const KOLOM = ['ID', 'Tanggal Rapat', 'Jenis Rapat', 'Judul Rapat', 'Keputusan / Tindak Lanjut', 'PIC',
@@ -50,7 +50,13 @@ const BATAS = {
   BACA_BARIS: 3000,      // baris keputusan terbaru yang dikirim ke dashboard
   BACA_RIWAYAT: 100,     // baris riwayat terbaru yang dikirim ke dashboard
   TANDA_JUMLAH: 150,     // tanda "sudah dibaca" + ubah keputusan per jendela (terpisah dari kiriman dan baca)
-  MAKS_PEGAWAI: 200      // nama pegawai yang dibaca dari Pengaturan
+  MAKS_PEGAWAI: 200,     // nama pegawai yang dibaca dari Pengaturan
+  SANDI_MIN: 8,          // panjang minimal sandi
+  SANDI_PUTARAN: 300,    // putaran hash sandi (memperlambat tebakan bila hash bocor)
+  MASUK_SALAH: 5,        // salah sandi berturut-turut sebelum akun dikunci sementara
+  MASUK_KUNCI_DETIK: 900,// lama kunci sementara (15 menit)
+  MASUK_JUMLAH: 120,     // percobaan masuk per jendela untuk seluruh layanan
+  SESI_HARI: 30          // sesi login berlaku 30 hari di perangkat yang sama
 };
 
 // Sel hash kode rahasia di lembar Pengaturan.
@@ -284,6 +290,108 @@ function validasiUbah_(data, kep, pegawai, picList, tglTeks) {
   return { id: id, nama: nama, baris: baris, ubah: ubah };
 }
 
+/* ---------------------------------------------------------------------
+ * Akun dan hak akses (login NIP / akun jabatan). Logika murni.
+ * ------------------------------------------------------------------- */
+
+const PERAN = ['Staf', 'Kasubbag', 'Sekretaris', 'Pimpinan'];
+// Kolom lembar Akun. Username = NIP (pegawai) atau kode jabatan (komisioner, mis. "ketua").
+const KOL_AKUN = ['Username', 'Nama', 'Peran', 'Subbag', 'Aktif', 'Hash Sandi', 'Wajib Ganti Sandi', 'Terakhir Masuk'];
+
+/** Username baku: tanpa spasi, huruf kecil. NIP yang terbaca sebagai angka (presisi hilang) ditolak. */
+function bakuUsername_(v) {
+  if (typeof v === 'number') return '';
+  return String(v === null || v === undefined ? '' : v).replace(/\s+/g, '').toLowerCase().slice(0, 40);
+}
+
+/** Baris lembar Akun → objek akun. Baris tanpa username/nama/peran sah dilewati. */
+function susunAkun_(baris) {
+  const k = function (n) { return KOL_AKUN.indexOf(n); };
+  const t = function (v) { return String(v === null || v === undefined ? '' : v).trim(); };
+  const lihat = {};
+  const hasil = [];
+  (baris || []).forEach(function (r, i) {
+    const u = bakuUsername_(r[k('Username')]);
+    const nama = t(r[k('Nama')]).slice(0, 100);
+    const peran = t(r[k('Peran')]);
+    if (!/^[a-z0-9._-]{3,40}$/.test(u) || !nama || PERAN.indexOf(peran) < 0 || lihat[u]) return;
+    lihat[u] = true;
+    const aktif = /^(ya|y|true|aktif|1)$/i.test(t(r[k('Aktif')]));
+    hasil.push({
+      baris: i, username: u, nama: nama, peran: peran, subbag: t(r[k('Subbag')]), aktif: aktif,
+      hash: t(r[k('Hash Sandi')]), wajibGanti: /^(ya|y|true|1)$/i.test(t(r[k('Wajib Ganti Sandi')])),
+      terakhir: r[k('Terakhir Masuk')]
+    });
+  });
+  return hasil;
+}
+
+/** Info akun yang aman dikirim ke browser (tanpa hash). */
+function infoAkun_(a) {
+  return { username: a.username, nama: a.nama, peran: a.peran, subbag: a.subbag, wajibGanti: !!a.wajibGanti };
+}
+
+/** Syarat sandi baru. */
+function periksaSandiBaru_(sandi, akun) {
+  if (typeof sandi !== 'string' || sandi.length < BATAS.SANDI_MIN) throw new Error('Sandi minimal ' + BATAS.SANDI_MIN + ' karakter.');
+  if (sandi.length > 100) throw new Error('Sandi terlalu panjang.');
+  if (akun && sandi.toLowerCase().indexOf(akun.username) >= 0) throw new Error('Sandi tidak boleh memuat NIP/username.');
+  if (/^(.)\1+$/.test(sandi) || /^(0123456789|12345678|87654321|password|sandi123)/i.test(sandi)) throw new Error('Sandi terlalu mudah ditebak.');
+}
+
+/** Nama yang dihitung sebagai "pegawai" untuk Perhatian Bersama (bukan Pimpinan). */
+function namaPegawaiAkun_(akun) {
+  return akun.filter(function (a) { return a.aktif && a.peran !== 'Pimpinan'; }).map(function (a) { return a.nama; });
+}
+
+/**
+ * Boleh mengubah kolom apa saja pada keputusan berPIC `pic`?
+ * Mengembalikan daftar kunci UBAH_KOLOM yang diizinkan ([] = tidak boleh).
+ * Semua akun bisa melihat semua keputusan. Yang mengubah hanya subbag yang berkaitan:
+ * Staf dan Kasubbag (hak sama): semua kolom kecuali PIC, untuk keputusan subbagnya dan keputusan "Semua Subbag".
+ * Sekretaris: semua, termasuk memindah PIC. Pimpinan: catatan dan prioritas semua keputusan.
+ */
+function kolomBoleh_(akun, pic) {
+  if (!akun) return [];
+  if (akun.peran === 'Sekretaris') return ['isi', 'pic', 'tenggat', 'status', 'prioritas', 'catatan'];
+  if (akun.peran === 'Pimpinan') return ['prioritas', 'catatan'];
+  const berkaitan = !!akun.subbag && (pic === akun.subbag || pic === PIC_SEMUA);
+  return berkaitan ? ['isi', 'tenggat', 'status', 'prioritas', 'catatan'] : [];
+}
+
+/** Boleh menambah keputusan dengan PIC ini? */
+function bolehTambah_(akun, pic) {
+  if (!akun) return false;
+  if (akun.peran === 'Sekretaris') return true;
+  return (akun.peran === 'Kasubbag' || akun.peran === 'Staf') && !!akun.subbag && pic === akun.subbag;
+}
+
+/** Periksa perubahan terhadap hak akses; lempar galat bila ada kolom yang tidak boleh. */
+function periksaHakUbah_(akun, picLama, perubahan) {
+  const boleh = kolomBoleh_(akun, picLama);
+  if (!boleh.length) throw new Error('Anda tidak berhak mengubah keputusan ini (PIC: ' + (picLama || 'belum ditentukan') + ').');
+  Object.keys(perubahan || {}).forEach(function (kunci) {
+    if (kunci === 'pic' && boleh.indexOf('pic') < 0) throw new Error('Memindahkan keputusan ke subbag lain hanya bisa oleh Sekretaris.');
+    if (boleh.indexOf(kunci) < 0) throw new Error('Peran ' + akun.peran + ' tidak boleh mengubah kolom ' + (UBAH_KOLOM[kunci] || kunci) + '.');
+  });
+}
+
+/** Validasi data akun dari dashboard (kelola akun oleh Sekretaris). */
+function validasiDataAkun_(d, picList) {
+  if (!d || typeof d !== 'object') throw new Error('Data akun tidak sah.');
+  const u = bakuUsername_(d.username);
+  if (!/^[a-z0-9._-]{3,40}$/.test(u)) throw new Error('Username harus 3–40 karakter: angka (NIP), huruf kecil, titik, atau tanda hubung.');
+  const nama = bersihkanSel_(d.nama, 100);
+  if (!nama) throw new Error('Nama kosong.');
+  const peran = String(d.peran || '').trim();
+  if (PERAN.indexOf(peran) < 0) throw new Error('Peran tidak valid.');
+  let subbag = String(d.subbag || '').trim();
+  if (peran === 'Staf' || peran === 'Kasubbag') {
+    if (!subbag || subbag === PIC_SEMUA || picList.indexOf(subbag) < 0) throw new Error('Pilih subbag untuk ' + peran + '.');
+  } else if (subbag && picList.indexOf(subbag) < 0) subbag = '';
+  return { username: u, nama: nama, peran: peran, subbag: subbag, aktif: d.aktif !== false };
+}
+
 /* =====================================================================
  * BAGIAN 2. Web app
  * ===================================================================== */
@@ -295,13 +403,34 @@ function doPost(e) {
     let data;
     try { data = JSON.parse(e && e.postData ? e.postData.contents : ''); }
     catch (_) { periksaLaju_(); throw new Error('Data bukan JSON yang benar.'); }
-    const aksi = data && typeof data === 'object' ? data.aksi : '';
-    const baca = aksi === 'daftar';                  // dashboard: membaca data
-    const tanda = aksi === 'tandaiBaca';             // dashboard: "sudah saya baca"
-    const ubah = aksi === 'ubah';                    // dashboard: ubah satu keputusan
-    if (baca) periksaLajuBaca_(); else if (tanda || ubah) periksaLajuTanda_(); else periksaLaju_();
-    periksaKode_(data && data.kode);                 // lempar galat jika salah
-    const hasil = baca ? bacaDashboard_() : tanda ? simpanTandaBaca_(data) : ubah ? simpanUbah_(data) : simpanKiriman_(data);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) { periksaLaju_(); throw new Error('Data kiriman tidak sah.'); }
+    const aksi = typeof data.aksi === 'string' ? data.aksi : '';
+    if (aksi === 'masuk') { periksaLajuMasuk_(); return keluar_(Object.assign({ ok: true }, masuk_(data))); }
+    const baca = aksi === 'daftar';
+    const ringan = ['tandaiBaca', 'ubah', 'gantiSandi', 'keluar', 'akunDaftar', 'akunSimpan', 'akunReset'].indexOf(aksi) >= 0;
+    if (baca) periksaLajuBaca_(); else if (ringan) periksaLajuTanda_(); else periksaLaju_();
+
+    // Dua jalur masuk: sesi login (dashboard) atau kode rahasia (aplikasi Notula / admin).
+    let akun = null, token = '';
+    if (typeof data.token === 'string' && data.token) { token = data.token; akun = periksaSesi_(token); }
+    else periksaKode_(data.kode);
+
+    let hasil;
+    if (aksi === 'keluar') hasil = akun ? keluarSesi_(token) : {};
+    else if (aksi === 'gantiSandi') { if (!akun) throw new Error('Masuk dulu untuk mengganti sandi.'); hasil = gantiSandi_(data, akun, token); }
+    else {
+      if (akun && akun.wajibGanti) throw new Error('Ganti sandi sementara Anda dulu.');
+      if (baca) hasil = bacaDashboard_(akun);
+      else if (aksi === 'tandaiBaca') hasil = simpanTandaBaca_(data, akun);
+      else if (aksi === 'ubah') hasil = simpanUbah_(data, akun);
+      else if (aksi === 'tambah') { if (!akun) throw new Error('Masuk dulu untuk menambah keputusan.'); hasil = simpanKiriman_(data, akun); }
+      else if (aksi === 'akunDaftar') hasil = akunDaftar_(akun);
+      else if (aksi === 'akunSimpan') hasil = akunSimpan_(data, akun);
+      else if (aksi === 'akunReset') hasil = akunReset_(data, akun);
+      else if (aksi) throw new Error('Aksi tidak dikenal.');
+      else if (akun) throw new Error('Gunakan tombol Tambah keputusan di dashboard.');
+      else hasil = simpanKiriman_(data, null);
+    }
     return keluar_(Object.assign({ ok: true }, hasil));
   } catch (err) {
     return keluar_({ ok: false, galat: String((err && err.message) || err) });
@@ -354,7 +483,7 @@ function periksaLajuTanda_() {
   if (n > BATAS.TANDA_JUMLAH) throw new Error('Terlalu banyak perubahan dari dashboard. Coba lagi dalam beberapa menit.');
 }
 
-function bacaDashboard_() {
+function bacaDashboard_(akun) {
   const kep = lembar_(LEMBAR.KEP), riw = lembar_(LEMBAR.RIW);
   const ambil = function (sh, nk) { const n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, nk).getValues() : []; };
   const fmt = function (d, pola) { return Utilities.formatDate(d, ZONA, pola); };
@@ -367,7 +496,8 @@ function bacaDashboard_() {
   const idSemua = hasil.keputusan.filter(function (d) { return d.pic === PIC_SEMUA; }).map(function (d) { return d.id; });
   const lb = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LEMBAR.BACA);
   hasil.tandaBaca = lb && idSemua.length ? susunTandaBaca_(ambil(lb, KOL_BACA.length), idSemua, fmt) : {};
-  try { hasil.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl(); } catch (_) { hasil.sheetUrl = ''; }
+  if (akun) { hasil.saya = infoAkun_(akun); hasil.sheetUrl = akun.peran === 'Sekretaris' ? urlSheet_() : ''; }
+  else hasil.sheetUrl = urlSheet_();
   return hasil;
 }
 
@@ -386,14 +516,191 @@ function periksaKode_(kode) {
   c.remove('kode_salah');
 }
 
+/* ----- Akun, sandi, dan sesi ----- */
+
+function periksaLajuMasuk_() {
+  const c = CacheService.getScriptCache();
+  const slot = 'masuk_' + Math.floor(Date.now() / (BATAS.LAJU_DETIK * 1000));
+  const n = parseInt(c.get(slot) || '0', 10) + 1;
+  c.put(slot, String(n), BATAS.LAJU_DETIK);
+  if (n > BATAS.MASUK_JUMLAH) throw new Error('Terlalu banyak percobaan masuk. Coba lagi dalam 10 menit.');
+}
+
+/** Hash sandi bergaram dan berputar. Format: v1$putaran$garam$hex. */
+function hashSandi_(sandi, garam, putaran) {
+  garam = garam || Utilities.getUuid().replace(/-/g, '');
+  putaran = putaran || BATAS.SANDI_PUTARAN;
+  let h = '';
+  for (let i = 0; i < putaran; i++) h = hashKode_(garam + '|' + h + '|' + sandi);
+  return 'v1$' + putaran + '$' + garam + '$' + h;
+}
+
+function cocokSandi_(sandi, tersimpan) {
+  const b = String(tersimpan || '').split('$');
+  if (b.length !== 4 || b[0] !== 'v1' || !/^\d+$/.test(b[1]) || +b[1] < 1 || +b[1] > 5000 || typeof sandi !== 'string' || !sandi || sandi.length > 100) return false;
+  return samaKonstan_(hashSandi_(sandi, b[2], +b[1]), tersimpan);
+}
+
+/** Sandi sementara yang mudah dibaca (tanpa huruf/angka yang mirip). */
+function sandiSementara_() {
+  const abjad = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const hex = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  let s = '';
+  for (let i = 0; i < 10; i++) s += abjad.charAt(parseInt(hex.substr(i * 2, 2), 16) % abjad.length);
+  return s.slice(0, 5) + '-' + s.slice(5);
+}
+
+function lembarAkun_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LEMBAR.AKUN); }
+
+function bacaAkun_() {
+  const sh = lembarAkun_();
+  if (!sh) return { sh: null, akun: [] };
+  const n = sh.getLastRow() - 1;
+  return { sh: sh, akun: n > 0 ? susunAkun_(sh.getRange(2, 1, n, KOL_AKUN.length).getValues()) : [] };
+}
+
+function tulisAkun_(sh, a, kolom, nilai) { sh.getRange(a.baris + 2, KOL_AKUN.indexOf(kolom) + 1).setValue(nilai); }
+
+function masuk_(data) {
+  const u = bakuUsername_(data.username);
+  const sandi = data.sandi;
+  if (!u || typeof sandi !== 'string' || !sandi) throw new Error('Isi username dan sandi.');
+  const c = CacheService.getScriptCache();
+  const kunciSalah = 'masuk_salah_' + u;
+  const salah = parseInt(c.get(kunciSalah) || '0', 10);
+  if (salah >= BATAS.MASUK_SALAH) throw new Error('Terlalu banyak sandi salah. Coba lagi dalam 15 menit, atau minta Sekretaris mengatur ulang sandi.');
+  const r = bacaAkun_();
+  const a = r.akun.filter(function (x) { return x.username === u; })[0];
+  const ok = !!a && a.aktif && cocokSandi_(sandi, a.hash);
+  if (!ok) {
+    c.put(kunciSalah, String(salah + 1), BATAS.MASUK_KUNCI_DETIK);
+    Utilities.sleep(400);
+    throw new Error('Username atau sandi salah.');
+  }
+  c.remove(kunciSalah);
+  tulisAkun_(r.sh, a, 'Terakhir Masuk', new Date());
+  return { token: buatSesi_(u), akun: infoAkun_(a) };
+}
+
+function buatSesi_(username) {
+  const props = PropertiesService.getScriptProperties();
+  const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  bersihkanSesi_(props, '', '');
+  props.setProperty('sesi_' + hashKode_(token), JSON.stringify({ u: username, exp: Date.now() + BATAS.SESI_HARI * 864e5 }));
+  return token;
+}
+
+/** Hapus sesi kedaluwarsa, atau semua sesi milik username (kecuali satu kunci). */
+function bersihkanSesi_(props, username, kecuali) {
+  const semua = props.getProperties();
+  Object.keys(semua).forEach(function (k) {
+    if (k.indexOf('sesi_') !== 0 || k === kecuali) return;
+    let s; try { s = JSON.parse(semua[k]); } catch (_) { s = null; }
+    if (!s || s.exp < Date.now() || (username && s.u === username)) props.deleteProperty(k);
+  });
+}
+
+function periksaSesi_(token) {
+  const habis = 'Sesi berakhir. Silakan masuk lagi.';
+  if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) throw new Error(habis);
+  const props = PropertiesService.getScriptProperties();
+  const kunci = 'sesi_' + hashKode_(token);
+  let s; try { s = JSON.parse(props.getProperty(kunci) || 'null'); } catch (_) { s = null; }
+  if (!s || s.exp < Date.now()) { props.deleteProperty(kunci); throw new Error(habis); }
+  const a = bacaAkun_().akun.filter(function (x) { return x.username === s.u; })[0];
+  if (!a || !a.aktif) { props.deleteProperty(kunci); throw new Error(habis); }
+  return a;
+}
+
+function keluarSesi_(token) {
+  PropertiesService.getScriptProperties().deleteProperty('sesi_' + hashKode_(token));
+  return {};
+}
+
+function gantiSandi_(data, akun, token) {
+  const c = CacheService.getScriptCache();
+  const kunciSalah = 'masuk_salah_' + akun.username;
+  const salah = parseInt(c.get(kunciSalah) || '0', 10);
+  if (salah >= BATAS.MASUK_SALAH) throw new Error('Terlalu banyak sandi salah. Coba lagi dalam 15 menit.');
+  if (!cocokSandi_(data.lama, akun.hash)) { c.put(kunciSalah, String(salah + 1), BATAS.MASUK_KUNCI_DETIK); throw new Error('Sandi lama salah.'); }
+  periksaSandiBaru_(data.baru, akun);
+  if (data.baru === data.lama) throw new Error('Sandi baru harus berbeda dari sandi lama.');
+  const sh = lembarAkun_();
+  tulisAkun_(sh, akun, 'Hash Sandi', hashSandi_(data.baru));
+  tulisAkun_(sh, akun, 'Wajib Ganti Sandi', 'Tidak');
+  c.remove(kunciSalah);
+  // Perangkat lain yang masih masuk dengan sandi lama dikeluarkan.
+  bersihkanSesi_(PropertiesService.getScriptProperties(), akun.username, 'sesi_' + hashKode_(token));
+  return { akun: infoAkun_(Object.assign({}, akun, { wajibGanti: false })) };
+}
+
+function wajibSekretaris_(akun) {
+  if (!akun || akun.peran !== 'Sekretaris') throw new Error('Hanya Sekretaris yang boleh mengelola akun.');
+}
+
+function akunDaftar_(akun) {
+  wajibSekretaris_(akun);
+  const fmt = function (d) { return Utilities.formatDate(d, ZONA, "yyyy-MM-dd'T'HH:mm"); };
+  return { akun: bacaAkun_().akun.map(function (a) {
+    const t = a.terakhir;
+    return Object.assign(infoAkun_(a), { aktif: a.aktif, adaSandi: !!a.hash,
+      terakhir: t && typeof t.getTime === 'function' && !isNaN(t.getTime()) ? fmt(t) : '' });
+  }) };
+}
+
+function akunSimpan_(data, akun) {
+  wajibSekretaris_(akun);
+  const d = validasiDataAkun_(data.akun, daftarPic_());
+  const r = bacaAkun_();
+  if (!r.sh) throw new Error('Lembar Akun belum ada. Jalankan menu Decision Tracker → Siapkan Sheet.');
+  const ada = r.akun.filter(function (x) { return x.username === d.username; })[0];
+  if (data.baru && ada) throw new Error('Username ' + d.username + ' sudah dipakai.');
+  if (!data.baru && !ada) throw new Error('Akun ' + d.username + ' tidak ditemukan.');
+  if (ada && ada.username === akun.username && (d.peran !== 'Sekretaris' || !d.aktif)) throw new Error('Anda tidak bisa menonaktifkan atau menurunkan peran akun sendiri.');
+  if (ada) {
+    tulisAkun_(r.sh, ada, 'Nama', d.nama);
+    tulisAkun_(r.sh, ada, 'Peran', d.peran);
+    tulisAkun_(r.sh, ada, 'Subbag', d.subbag);
+    tulisAkun_(r.sh, ada, 'Aktif', d.aktif ? 'Ya' : 'Tidak');
+    if (!d.aktif) bersihkanSesi_(PropertiesService.getScriptProperties(), d.username, '');
+    return { username: d.username };
+  }
+  const sandi = sandiSementara_();
+  const baris = r.sh.getLastRow() + 1;
+  r.sh.getRange(baris, 1).setNumberFormat('@');
+  r.sh.getRange(baris, 1, 1, KOL_AKUN.length).setValues([[d.username, d.nama, d.peran, d.subbag, d.aktif ? 'Ya' : 'Tidak', hashSandi_(sandi), 'Ya', '']]);
+  return { username: d.username, sandi: sandi };
+}
+
+function akunReset_(data, akun) {
+  wajibSekretaris_(akun);
+  const u = bakuUsername_(data.username);
+  if (u === akun.username) throw new Error('Untuk sandi Anda sendiri, pakai Ganti sandi.');
+  const r = bacaAkun_();
+  const a = r.akun.filter(function (x) { return x.username === u; })[0];
+  if (!a) throw new Error('Akun tidak ditemukan.');
+  const sandi = sandiSementara_();
+  tulisAkun_(r.sh, a, 'Hash Sandi', hashSandi_(sandi));
+  tulisAkun_(r.sh, a, 'Wajib Ganti Sandi', 'Ya');
+  CacheService.getScriptCache().remove('masuk_salah_' + u);
+  bersihkanSesi_(PropertiesService.getScriptProperties(), u, '');
+  return { username: u, sandi: sandi };
+}
+
+function urlSheet_() { try { return SpreadsheetApp.getActiveSpreadsheet().getUrl(); } catch (_) { return ''; } }
+
 function hashKode_(kode) {
   return keHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, kode, Utilities.Charset.UTF_8));
 }
 
-function simpanKiriman_(data) {
+function simpanKiriman_(data, akun) {
   const kep = lembar_(LEMBAR.KEP);
   const riw = lembar_(LEMBAR.RIW);
+  if (akun) data = Object.assign({}, data, { pengirim: akun.nama, sumber: 'dashboard' });
   const bersih = validasiKiriman_(data, { pic: daftarPic_() });
+  if (akun) bersih.item.forEach(function (it, i) {
+    if (!bolehTambah_(akun, it.pic)) throw new Error('Keputusan ke-' + (i + 1) + ': ' + ((akun.peran === 'Kasubbag' || akun.peran === 'Staf') ? 'PIC harus ' + akun.subbag + '.' : 'peran ' + akun.peran + ' tidak boleh menambah keputusan.'));
+  });
   const kolIdKirim = KOLOM.indexOf('ID Kiriman') + 1;
   if (sudahAda_(nilaiKolom_(kep, kolIdKirim), bersih.idKiriman)) return { duplikat: true, jumlah: 0 };
 
@@ -410,7 +717,7 @@ function simpanKiriman_(data) {
 }
 
 /** Ubah satu keputusan dari dashboard; tiap kolom yang berubah dicatat di Riwayat. */
-function simpanUbah_(data) {
+function simpanUbah_(data, akun) {
   const kep = lembar_(LEMBAR.KEP);
   const riw = lembar_(LEMBAR.RIW);
   const n = kep.getLastRow() - 1;
@@ -420,7 +727,9 @@ function simpanUbah_(data) {
     const s = String(v || '').trim(); return uraiTanggal_(s) ? s : '';
   };
   const semua = n > 0 ? kep.getRange(2, 1, n, KOLOM.length).getValues() : [];
-  const b = validasiUbah_(data, semua, daftarPegawai_(), daftarPic_(), tglTeks);
+  if (akun) data = Object.assign({}, data, { nama: akun.nama });
+  const b = validasiUbah_(data, semua, akun ? [akun.nama] : daftarPegawai_(), daftarPic_(), tglTeks);
+  if (akun) periksaHakUbah_(akun, String(semua[b.baris][KOLOM.indexOf('PIC')] || '').trim(), data.perubahan);
   if (!b.ubah.length) return { id: b.id, jumlah: 0 };
   const sekarang = new Date();
   b.ubah.forEach(function (u) {
@@ -437,11 +746,12 @@ function simpanUbah_(data) {
 }
 
 /** Catat "sudah dibaca" (sekali per nama per keputusan). Mengembalikan daftar pembaca keputusan itu. */
-function simpanTandaBaca_(data) {
+function simpanTandaBaca_(data, akun) {
   const kep = lembar_(LEMBAR.KEP);
   const lb = lembar_(LEMBAR.BACA);
   const n = kep.getLastRow() - 1;
-  const bersih = validasiTandaBaca_(data, n > 0 ? kep.getRange(2, 1, n, KOLOM.length).getValues() : [], daftarPegawai_());
+  if (akun) data = Object.assign({}, data, { nama: akun.nama });
+  const bersih = validasiTandaBaca_(data, n > 0 ? kep.getRange(2, 1, n, KOLOM.length).getValues() : [], akun ? [akun.nama] : daftarPegawai_());
   const nb = lb.getLastRow() - 1;
   const lama = nb > 0 ? lb.getRange(2, 1, nb, KOL_BACA.length).getValues() : [];
   const sudah = lama.some(function (r) { return String(r[1]).trim() === bersih.id && String(r[2]).trim() === bersih.nama; });
@@ -461,6 +771,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Decision Tracker')
     .addItem('Siapkan Sheet', 'siapkanSheet')
     .addItem('Atur kode rahasia', 'aturKodeRahasia')
+    .addItem('Buat sandi sementara (baris terpilih di lembar Akun)', 'buatSandiSementara')
     .addToUi();
 }
 
@@ -554,6 +865,34 @@ function siapkanSheet() {
   lindungB.removeEditors(lindungB.getEditors().filter(function (u) { return u.getEmail() !== saya.getEmail(); }));
   if (lindungB.canDomainEdit()) lindungB.setDomainEdit(false);
 
+  // Akun (login dashboard). Dilindungi: hanya pemilik. Diisi NIP/akun jabatan, nama, peran, subbag.
+  const akunSh = ss.getSheetByName(LEMBAR.AKUN) || ss.insertSheet(LEMBAR.AKUN);
+  const akunBaru = !akunSh.getRange('A1').getValue();
+  pasangJudul_(akunSh, KOL_AKUN);
+  const nA = Math.max(akunSh.getMaxRows() - 1, 1);
+  akunSh.getRange(2, 1, nA, 1).setNumberFormat('@');   // NIP 18 digit harus teks
+  akunSh.getRange(2, 3, nA, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(PERAN, true).setAllowInvalid(false).build());
+  akunSh.getRange(2, 4, nA, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInRange(atur.getRange('A2:A40'), true).setAllowInvalid(true).build());
+  akunSh.getRange(2, 5, nA, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Ya', 'Tidak'], true).setAllowInvalid(false).build());
+  akunSh.getRange(2, 7, nA, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Ya', 'Tidak'], true).setAllowInvalid(false).build());
+  akunSh.getRange(2, 8, nA, 1).setNumberFormat('dd/mm/yyyy HH:mm');
+  [[1, 170], [2, 240], [4, 300], [6, 120]].forEach(function (p) { akunSh.setColumnWidth(p[0], p[1]); });
+  if (akunBaru) {
+    // Isi awal: nama pegawai dari Pengaturan kolom J (NIP diisi pemilik), lalu akun jabatan komisioner.
+    const nama = nilaiKolom_(atur, KOL_PEGAWAI).map(function (x) { return String(x).trim(); }).filter(String);
+    const awal = nama.map(function (n) { return ['', n, 'Staf', '', 'Ya', '', 'Ya', '']; });
+    [['ketua', 'Ketua KPU Kabupaten'], ['div.teknis', 'Anggota Divisi Teknis Penyelenggaraan'], ['div.hukum', 'Anggota Divisi Hukum dan Pengawasan'],
+      ['div.sosdiklih', 'Anggota Divisi Sosdiklih, Parmas dan SDM'], ['div.rendatin', 'Anggota Divisi Perencanaan, Data dan Informasi']]
+      .forEach(function (k) { awal.push([k[0], k[1], 'Pimpinan', '', 'Ya', '', 'Ya', '']); });
+    if (awal.length) akunSh.getRange(2, 1, awal.length, KOL_AKUN.length).setValues(awal);
+  }
+  const adaA = akunSh.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+  const lindungA = adaA.length ? adaA[0] : akunSh.protect();
+  lindungA.setDescription('Akun: hanya pemilik yang boleh mengubah');
+  lindungA.addEditor(saya);
+  lindungA.removeEditors(lindungA.getEditors().filter(function (u) { return u.getEmail() !== saya.getEmail(); }));
+  if (lindungA.canDomainEdit()) lindungA.setDomainEdit(false);
+
   // Ringkasan (hanya rumus)
   const ring = ss.getSheetByName(LEMBAR.RING) || ss.insertSheet(LEMBAR.RING);
   {
@@ -611,6 +950,23 @@ function aturKodeRahasia() {
   ui.alert('Kode rahasia tersimpan (sebagai hash). Tempel kode yang sama di aplikasi Notula: Pengaturan → Decision Tracker.');
 }
 
+/** Menu: buat sandi sementara untuk baris terpilih di lembar Akun (dipakai pemilik untuk akun pertama). */
+function buatSandiSementara() {
+  const ui = SpreadsheetApp.getUi();
+  const sh = SpreadsheetApp.getActiveSheet();
+  const baris = sh.getActiveRange() ? sh.getActiveRange().getRow() : 0;
+  if (sh.getName() !== LEMBAR.AKUN || baris < 2) { ui.alert('Buka lembar Akun, klik satu sel di baris akun yang dimaksud, lalu jalankan menu ini lagi.'); return; }
+  const r = susunAkun_([sh.getRange(baris, 1, 1, KOL_AKUN.length).getValues()[0]]);
+  if (!r.length) { ui.alert('Baris ' + baris + ' belum lengkap. Isi Username (NIP sebagai teks, atau kode jabatan), Nama, dan Peran.'); return; }
+  const sandi = sandiSementara_();
+  sh.getRange(baris, KOL_AKUN.indexOf('Hash Sandi') + 1).setValue(hashSandi_(sandi));
+  sh.getRange(baris, KOL_AKUN.indexOf('Wajib Ganti Sandi') + 1).setValue('Ya');
+  sh.getRange(baris, KOL_AKUN.indexOf('Aktif') + 1).setValue('Ya');
+  CacheService.getScriptCache().remove('masuk_salah_' + r[0].username);
+  bersihkanSesi_(PropertiesService.getScriptProperties(), r[0].username, '');
+  ui.alert('Sandi sementara untuk ' + r[0].nama + ' (' + r[0].username + '):\n\n' + sandi + '\n\nSampaikan langsung ke yang bersangkutan. Sandi ini tidak disimpan dan wajib diganti saat masuk pertama.');
+}
+
 /** Pemicu onEdit terpasang: mencatat perubahan manual di lembar Keputusan ke Riwayat. */
 function catatPerubahan(e) {
   if (!e || !e.range) return;
@@ -663,6 +1019,8 @@ function nilaiKolom_(sh, kol) {
 }
 
 function daftarPegawai_() {
+  const dariAkun = namaPegawaiAkun_(bacaAkun_().akun);
+  if (dariAkun.length) return dariAkun.slice(0, BATAS.MAKS_PEGAWAI);
   const sh = lembar_(LEMBAR.ATUR);
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
@@ -679,6 +1037,7 @@ function daftarPic_() {
 
 /* Untuk pengujian Node (diabaikan oleh Apps Script). */
 if (typeof module !== 'undefined') {
-  module.exports = { susunDaftar_, susunTandaBaca_, validasiTandaBaca_, validasiUbah_, PIC_SEMUA, KOL_BACA, KOL_PEGAWAI, bersihkanSel_, uraiTanggal_, validasiKiriman_, buatId_, sudahAda_, samaKonstan_, keHex_, susunBaris_,
+  module.exports = { bakuUsername_, susunAkun_, kolomBoleh_, bolehTambah_, periksaHakUbah_, validasiDataAkun_, periksaSandiBaru_, namaPegawaiAkun_, KOL_AKUN, PERAN, hashSandi_, cocokSandi_, sandiSementara_,
+    susunDaftar_, susunTandaBaca_, validasiTandaBaca_, validasiUbah_, PIC_SEMUA, KOL_BACA, KOL_PEGAWAI, bersihkanSel_, uraiTanggal_, validasiKiriman_, buatId_, sudahAda_, samaKonstan_, keHex_, susunBaris_,
     doPost, doGet, KOLOM, KOL_RIW, PIC_BAWAAN, BATAS, catatPerubahan };
 }
