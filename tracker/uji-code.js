@@ -237,3 +237,67 @@ test('dashboard: baris kosong dilewati, tanggal teks tidak sah dikosongkan', () 
   assert.strictEqual(h.keputusan.length, 1);
   sama([h.keputusan[0].tglRapat, h.keputusan[0].tenggat, h.keputusan[0].status], ['', '', 'Belum Mulai']);
 });
+
+// ---- Perhatian Bersama: tanda "sudah dibaca" ----
+function sheetBersama() {
+  const s = sheetBaru();
+  const { KOL_BACA, KOL_PEGAWAI } = muat({}).m;
+  ['Pegawai Contoh A', 'Pegawai Contoh B', 'Pegawai Contoh C'].forEach((n, i) => {
+    const r = s.Pengaturan[i + 1] || (s.Pengaturan[i + 1] = []);
+    r[KOL_PEGAWAI - 1] = n;
+  });
+  s['Tanda Baca'] = [KOL_BACA.slice()];
+  return s;
+}
+const kirimBersama = () => kiriman({ keputusan: [
+  { keputusan: 'Seluruh pegawai mengikuti apel contoh', pic: 'Semua Subbag' },
+  { keputusan: 'Menyusun laporan contoh', pic: 'Perencanaan, Data dan Informasi' }] });
+
+test('Perhatian Bersama: PIC "Semua Subbag" diterima saat kiriman', () => {
+  const { m, lembar } = muat(sheetBersama());
+  assert.strictEqual(post(m, kirimBersama()).ok, true);
+  assert.strictEqual(lembar.Keputusan.data[1][m.KOLOM.indexOf('PIC')], 'Semua Subbag');
+});
+
+test('Perhatian Bersama: tandai sudah dibaca, sekali per nama, tampil di dashboard', () => {
+  const { m, lembar } = muat(sheetBersama());
+  post(m, kirimBersama());
+  const t1 = post(m, { aksi: 'tandaiBaca', kode: KODE, id: 'KPT-2026-0001', nama: 'Pegawai Contoh A' });
+  assert.strictEqual(t1.ok, true, t1.galat);
+  assert.strictEqual(t1.sudahAda, false);
+  sama(t1.pembaca.map(x => x.nama), ['Pegawai Contoh A']);
+  const t2 = post(m, { aksi: 'tandaiBaca', kode: KODE, id: 'KPT-2026-0001', nama: 'Pegawai Contoh A' });
+  assert.strictEqual(t2.sudahAda, true);
+  assert.strictEqual(lembar['Tanda Baca'].data.length, 2);       // judul + satu baris
+  const j = post(m, { aksi: 'daftar', kode: KODE });
+  sama(j.pegawai, ['Pegawai Contoh A', 'Pegawai Contoh B', 'Pegawai Contoh C']);
+  assert.strictEqual(j.picSemua, 'Semua Subbag');
+  sama(Object.keys(j.tandaBaca), ['KPT-2026-0001']);
+  assert.ok(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(j.tandaBaca['KPT-2026-0001'][0].waktu));
+});
+
+test('Perhatian Bersama: permintaan tidak sah ditolak tanpa menulis', () => {
+  const { m, lembar } = muat(sheetBersama());
+  post(m, kirimBersama());
+  const coba = (b) => post(m, Object.assign({ aksi: 'tandaiBaca', kode: KODE }, b)).galat;
+  assert.match(coba({ id: 'KPT-2026-0002', nama: 'Pegawai Contoh A' }), /bukan pesan untuk Semua Subbag/);
+  assert.match(coba({ id: 'KPT-2026-0009', nama: 'Pegawai Contoh A' }), /tidak ditemukan/);
+  assert.match(coba({ id: '=HACK()', nama: 'Pegawai Contoh A' }), /ID keputusan tidak sah/);
+  assert.match(coba({ id: 'KPT-2026-0001', nama: 'Orang Luar' }), /tidak ada di daftar pegawai/);
+  assert.match(coba({ id: 'KPT-2026-0001', nama: '' }), /Pilih nama/);
+  assert.match(post(m, { aksi: 'tandaiBaca', kode: 'salah', id: 'KPT-2026-0001', nama: 'Pegawai Contoh A' }).galat, /Kode rahasia salah/);
+  assert.strictEqual(lembar['Tanda Baca'].data.length, 1);
+});
+
+test('Perhatian Bersama: jatah tanda baca terpisah, dashboard tetap jalan tanpa lembar Tanda Baca', () => {
+  const s = sheetBersama(); delete s['Tanda Baca'];
+  const { m } = muat(s);
+  post(m, kirimBersama());
+  const j = post(m, { aksi: 'daftar', kode: KODE });
+  assert.strictEqual(j.ok, true);
+  sama(j.tandaBaca, {});
+  assert.match(post(m, { aksi: 'tandaiBaca', kode: KODE, id: 'KPT-2026-0001', nama: 'Pegawai Contoh A' }).galat, /Tanda Baca/);
+  const { m: m2 } = muat(sheetBersama());
+  for (let i = 0; i < 20; i++) post(m2, { aksi: 'tandaiBaca', kode: KODE, id: 'KPT-2026-0001', nama: 'Pegawai Contoh A' });
+  assert.strictEqual(post(m2, kirimBersama()).ok, true);          // kiriman tidak terhalang
+});

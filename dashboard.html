@@ -59,7 +59,7 @@ main{padding:18px 0 48px}
 /* Hari ini */
 .today{background:linear-gradient(135deg,#7a1f2b,#4a1219);color:#fff;border-radius:20px;padding:18px 20px;box-shadow:var(--sh)}
 .today h2{margin:0;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.8);font-weight:700}
-.today .row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.today .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
 @media(max-width:640px){.today .row{grid-template-columns:1fr}}
 .today button{text-align:left;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;padding:14px 16px;cursor:pointer;transition:background .15s}
 .today button:hover{background:rgba(255,255,255,.2)}
@@ -107,6 +107,33 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .mini .i{font-size:.9rem;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mini .m{font-size:.78rem;color:var(--mut);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .empty{color:var(--mut);font-size:.88rem;margin-top:12px}
+/* Perhatian Bersama */
+.pb{border:2px solid var(--late);border-radius:22px;overflow:hidden;background:var(--card);box-shadow:var(--sh);scroll-margin-top:12px}
+.pb>.hd{background:linear-gradient(135deg,#b3261e,#7a1f2b);color:#fff;padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.pb h2{margin:0;font-size:1.2rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;display:flex;gap:10px;align-items:center}
+.pb .hd p{margin:3px 0 0;font-size:.86rem;font-weight:600;color:rgba(255,255,255,.9)}
+.pb .who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.84rem;font-weight:600}
+.pb .who select{padding:8px 34px 8px 12px;border:0;border-radius:12px;background-color:#fff;color:#241517;max-width:260px;min-width:0}
+.pb>.bd{padding:16px 20px;display:grid;gap:14px}
+.pb .msg{margin:0;font-size:.86rem;color:var(--late);font-weight:600}
+.pm{border:1px solid var(--bd);border-radius:16px;padding:14px 16px;background:var(--bg2)}
+.pm .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.pm .tx{display:flex;gap:12px;min-width:0;flex:1 1 320px}
+.pm .no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--late);color:var(--card);display:grid;place-items:center;font-weight:800;font-size:.85rem}
+.pm .isi{font-size:1.05rem;font-weight:800;color:var(--late);line-height:1.35;overflow-wrap:anywhere}
+.pm .m{font-size:.8rem;color:var(--mut);margin-top:4px}
+.pm .ok{color:var(--s2);font-weight:700;font-size:.88rem;display:inline-flex;gap:6px;align-items:center}
+.btn.late{background:var(--late);border-color:var(--late);color:var(--card)}.btn.late:hover{filter:brightness(1.08)}
+.pm .pr{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.84rem;color:var(--mut);margin-top:12px}
+.pbar{height:10px;border-radius:99px;background:var(--bd);overflow:hidden;margin-top:6px}
+.pbar i{display:block;height:100%;background:var(--s2);transition:width .3s}
+.av{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.av span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:800;background:var(--bd);color:var(--mut)}
+.av span.y{background:var(--s2);color:var(--card)}
+.lnk{border:0;background:none;color:var(--ac);font-weight:600;font-size:.84rem;cursor:pointer;padding:0;margin-top:10px}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;font-size:.85rem}
+.lists b{display:block;margin-bottom:4px}.lists ul{margin:0;padding-left:18px}.lists li{margin:2px 0}.lists small{color:var(--mut)}
+@media(max-width:640px){.lists{grid-template-columns:1fr}.pb .who select{max-width:none;flex:1 1 100%}}
 /* Chip */
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:2px 9px;font-size:.74rem;font-weight:700;white-space:nowrap}
 .chip:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -186,7 +213,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
       <button type="button" data-v="riwayat"><svg class="ico"><use href="#i-hist"/></svg>Riwayat</button>
       <button type="button" data-v="atur"><svg class="ico"><use href="#i-gear"/></svg>Sambungan</button>
     </nav>
-    <div class="note" role="note"><svg class="ico"><use href="#i-warn"/></svg><div><b>Baca saja.</b> Data diambil dari Google Sheet kantor. Status dan PIC diubah langsung di Sheet. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia.</div></div>
+    <div class="note" role="note"><svg class="ico"><use href="#i-warn"/></svg><div><b>Hampir baca saja.</b> Data diambil dari Google Sheet kantor. Status dan PIC diubah langsung di Sheet; dashboard hanya mencatat tanda <i>Sudah saya baca</i> untuk Perhatian Bersama. Nama dipilih, tidak diverifikasi. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia.</div></div>
   </div>
 </header>
 
@@ -265,6 +292,8 @@ const dasarTgl=d=>d.tglRapat||(d.dikirim||'').slice(0,10);
 // ---- keadaan ----
 let DATA=null,muatPada=null,sedang=false;
 const F={periode:L('trkDashPeriode','semua'),bulan:HARI.slice(0,7),pic:''};
+// Perhatian Bersama: nama pembaca di perangkat ini, pesan galat, dan daftar yang dibuka
+let namaSaya=L('trkDashNama','');const PB={msg:'',buka:{},kirim:{}};
 const LF={q:'',s:'',p:'',o:'tenggat'};
 
 function cfg(){return {url:L('trkUrl','').trim(),kode:L('trkKode','')}}
@@ -341,6 +370,69 @@ function buka(id){
   tampil('daftar',{q:id});
   setTimeout(()=>{const n=document.querySelector('.item[data-id="'+CSS.escape(id)+'"]');if(n){n.scrollIntoView({block:'center'});n.classList.add('flash')}},60);
 }
+// ---- Perhatian Bersama ----
+const picSemua=()=>(DATA&&DATA.picSemua)||'Semua Subbag';
+const pegawai=()=>(DATA&&Array.isArray(DATA.pegawai))?DATA.pegawai:[];
+const pembaca=id=>((DATA&&DATA.tandaBaca&&DATA.tandaBaca[id])||[]);
+const bersama=()=>DATA?DATA.keputusan.filter(d=>d.pic===picSemua()&&d.status!=='Selesai'&&(!d.tenggat||d.tenggat>=HARI))
+  .sort((a,b)=>(b.tglRapat||'').localeCompare(a.tglRapat||'')||b.id.localeCompare(a.id)):[];
+const namaSah=()=>pegawai().includes(namaSaya)?namaSaya:'';
+const sudahSaya=id=>!!namaSah()&&pembaca(id).some(x=>x.nama===namaSah());
+const inisial=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+async function tandaiBaca(id){
+  const c=cfg(),nama=namaSah();
+  if(!nama){PB.msg='Pilih nama Anda dulu di kotak "Nama saya".';renderDash();return}
+  if(PB.kirim[id])return;PB.kirim[id]=true;PB.msg='';renderDash();say('Mencatat tanda baca…');
+  try{
+    let r;
+    try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'tandaiBaca',kode:c.kode,id,nama}),redirect:'follow',cache:'no-store'})}
+    catch(e){throw new Error('Tidak bisa terhubung ke Google Sheet. Periksa internet, lalu coba lagi.')}
+    let j;try{j=await r.json()}catch(e){throw new Error('Jawaban Sheet tidak terbaca. Muat ulang dashboard untuk melihat apakah tanda sudah tercatat.')}
+    if(j&&!j.ok&&/ID kiriman tidak sah/.test(j.galat||''))throw new Error('Code.gs di Sheet belum mendukung Perhatian Bersama. Perbarui Code.gs dan buat versi deploy baru.');
+    if(!j||!j.ok)throw new Error(j&&j.galat?j.galat:'Ditolak oleh Sheet.');
+    if(!Array.isArray(j.pembaca))throw new Error('Code.gs di Sheet belum mendukung Perhatian Bersama. Perbarui Code.gs dan buat versi deploy baru.');
+    DATA.tandaBaca=DATA.tandaBaca||{};DATA.tandaBaca[id]=j.pembaca;
+    say('Tercatat: '+nama+' sudah membaca '+id+'.');
+  }catch(e){PB.msg=e.message||String(e);say(PB.msg)}
+  finally{delete PB.kirim[id];renderDash()}
+}
+function renderBersama(B,daftar){
+  const peg=pegawai(),nama=namaSah();
+  const pilih=el('select',{'aria-label':'Nama saya',onchange:e=>{namaSaya=e.target.value;S('trkDashNama',namaSaya);PB.msg='';renderDash()}},
+    el('option',{value:''},peg.length?'Pilih nama Anda…':'Daftar pegawai kosong'),peg.map(n=>el('option',{value:n,selected:n===nama},n)));
+  const bd=el('div',{class:'bd'});
+  if(!peg.length)bd.append(el('p',{class:'msg'},'Daftar pegawai belum diisi. Pemilik Sheet menulis nama pegawai di lembar Pengaturan, kolom J (satu nama per baris).'));
+  if(PB.msg)bd.append(el('p',{class:'msg',role:'alert'},PB.msg));
+  daftar.forEach((d,i)=>{
+    const sudah=pembaca(d.id),namaSudah=new Set(sudah.map(x=>x.nama));
+    const nSudah=peg.filter(n=>namaSudah.has(n)).length,total=peg.length,pct=total?Math.round(nSudah/total*100):0;
+    const urut=[...peg].sort((a,b)=>Number(namaSudah.has(b))-Number(namaSudah.has(a))||a.localeCompare(b,'id'));
+    const belum=peg.filter(n=>!namaSudah.has(n)).sort((a,b)=>a.localeCompare(b,'id'));
+    const waktu={};sudah.forEach(x=>{waktu[x.nama]=x.waktu});
+    const aksi=sudahSaya(d.id)?el('span',{class:'ok'},ico('i-check'),'Anda sudah membaca')
+      :el('button',{class:'btn late',type:'button',disabled:!!PB.kirim[d.id]||!peg.length,onclick:()=>tandaiBaca(d.id)},ico('i-check'),PB.kirim[d.id]?'Mencatat…':'Sudah saya baca');
+    const buka=!!PB.buka[d.id];
+    bd.append(el('article',{class:'pm'},
+      el('div',{class:'top'},
+        el('div',{class:'tx'},el('span',{class:'no','aria-hidden':'true'},i+1),
+          el('div',{style:'min-width:0'},el('div',{class:'isi'},d.isi),
+            el('div',{class:'m'},[d.id,d.judul?('Rapat: '+d.judul+(d.tglRapat?', '+fmtTgl(d.tglRapat):'')):'',d.tenggat?'Tenggat '+fmtTgl(d.tenggat):''].filter(Boolean).join(' · ')))),
+        aksi),
+      total?el('div',null,
+        el('div',{class:'pr'},el('span',null,el('b',null,nSudah+' dari '+total),' pegawai sudah membaca'),el('span',null,pct+'%')),
+        el('div',{class:'pbar',role:'progressbar','aria-valuemin':'0','aria-valuemax':String(total),'aria-valuenow':String(nSudah),'aria-label':'Pegawai yang sudah membaca'},el('i',{style:'width:'+pct+'%'})),
+        el('div',{class:'av'},urut.map(n=>el('span',{class:namaSudah.has(n)?'y':'',title:n+(namaSudah.has(n)?' · sudah membaca':' · belum membaca')},inisial(n)))),
+        el('button',{class:'lnk',type:'button','aria-expanded':String(buka),onclick:()=>{PB.buka[d.id]=!buka;renderDash()}},buka?'Sembunyikan daftar':'Lihat siapa yang sudah dan belum membaca'),
+        buka?el('div',{class:'lists'},
+          el('div',null,el('b',{style:'color:var(--s2)'},'Sudah membaca ('+nSudah+')'),el('ul',null,urut.filter(n=>namaSudah.has(n)).map(n=>el('li',null,n,' ',el('small',null,fmtWkt(waktu[n]||'')))))),
+          el('div',null,el('b',null,'Belum membaca ('+belum.length+')'),belum.length?el('ul',null,belum.map(n=>el('li',null,n))):el('p',{class:'empty',style:'margin:0'},'Semua sudah membaca.'))):null)
+      :null));
+  });
+  B.append(el('section',{class:'pb',id:'perhatian','aria-labelledby':'pbJudul'},
+    el('div',{class:'hd'},el('div',null,el('h2',{id:'pbJudul'},ico('i-warn'),'Perhatian Bersama'),el('p',null,'Wajib dibaca oleh seluruh pegawai · '+daftar.length+' pesan')),
+      el('label',{class:'who'},'Nama saya',pilih)),bd));
+}
+
 function renderDash(){
   const B=$('dashBody');B.textContent='';
   if(!DATA){
@@ -351,12 +443,15 @@ function renderDash(){
       el('p',null,ada?el('button',{class:'btn p',type:'button',onclick:muat},ico('i-ref'),'Coba lagi'):null,' ',el('button',{class:'btn',type:'button',onclick:()=>tampil('atur')},ico('i-gear'),'Buka Sambungan'))));
     return;
   }
-  const all=DATA.keputusan,sel=dipilih();
+  const all=DATA.keputusan,sel=dipilih(),pbList=bersama();
   const lateAll=all.filter(telat).length,dekat=all.filter(d=>d.status!=='Selesai'&&d.tenggat&&selisih(d.tenggat)>=0&&selisih(d.tenggat)<=3).length,tanpaPic=all.filter(d=>!d.pic&&d.status!=='Selesai').length;
   B.append(el('section',{class:'today','aria-label':'Hari ini'},el('h2',null,'Hari ini · '+fmtTgl(HARI)),el('div',{class:'row'},
     el('button',{type:'button',onclick:()=>tampil('daftar',{s:'@telat'})},el('b',null,lateAll),el('span',null,'Keputusan terlambat')),
     el('button',{type:'button',onclick:()=>tampil('daftar',{s:'@dekat'})},el('b',null,dekat),el('span',null,'Jatuh tempo dalam 3 hari')),
-    el('button',{type:'button',onclick:()=>tampil('daftar',{s:'@tanpapic'})},el('b',null,tanpaPic),el('span',null,'Belum ada penanggung jawab')))));
+    el('button',{type:'button',onclick:()=>tampil('daftar',{s:'@tanpapic'})},el('b',null,tanpaPic),el('span',null,'Belum ada penanggung jawab')),
+    pbList.length?el('button',{type:'button',onclick:()=>{const s=$('perhatian');if(s)s.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}},
+      el('b',null,namaSah()?pbList.filter(d=>!sudahSaya(d.id)).length:pbList.length),el('span',null,namaSah()?'Pesan bersama belum saya baca':'Pesan Perhatian Bersama')):null)));
+  if(pbList.length)renderBersama(B,pbList);
 
   // filter
   const pics=[...new Set(all.map(d=>d.pic).filter(Boolean))].sort();

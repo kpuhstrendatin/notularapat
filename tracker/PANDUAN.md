@@ -82,8 +82,21 @@ Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pen
 
 - Di browser yang sudah diisi URL dan kode di aplikasi Notula, dashboard langsung tersambung. Di perangkat lain, isi lewat menu **Sambungan** di dashboard.
 - Isinya: ringkasan hari ini (terlambat, jatuh tempo 3 hari, tanpa PIC), kartu angka per status, progres per subbag dan per notula, tenggat 7 hari, daftar keputusan yang bisa dicari dan disaring, serta 100 riwayat perubahan terbaru.
-- Dashboard **hanya membaca**. Ubah status, PIC, dan tenggat langsung di Sheet, lalu tekan **Muat ulang**. Data dimuat ulang otomatis tiap 5 menit selama halaman terbuka.
+- Dashboard tidak mengubah keputusan (kecuali tanda *Sudah saya baca*, lihat bagian 9). Ubah status, PIC, dan tenggat langsung di Sheet, lalu tekan **Muat ulang**. Data dimuat ulang otomatis tiap 5 menit selama halaman terbuka.
 - Siapa pun yang memegang URL dan kode rahasia bisa membaca **semua** keputusan di Sheet lewat dashboard. Bagikan keduanya hanya kepada staf yang berwenang.
+
+## 9. Perhatian Bersama (wajib dibaca seluruh pegawai)
+
+Keputusan yang PIC-nya **Semua Subbag** tampil di dashboard dalam kotak merah **Perhatian Bersama**, selama statusnya belum *Selesai* dan tenggatnya belum lewat (tanpa tenggat tetap tampil).
+
+1. Pemilik Sheet menulis nama pegawai di lembar **Pengaturan, kolom J** (satu nama per baris, mulai J2). Daftar ini tidak disimpan di GitHub.
+2. Saat mengirim dari Notula, pilih PIC **Semua Subbag** untuk keputusan yang harus diketahui semua pegawai. Bisa juga diubah langsung di kolom PIC Sheet.
+3. Di dashboard, pegawai memilih **Nama saya**, membaca pesannya, lalu menekan **Sudah saya baca**. Tanda tercatat sekali per nama di lembar **Tanda Baca** (dilindungi: hanya pemilik yang boleh mengubah).
+4. Tiap pesan menampilkan "X dari Y pegawai sudah membaca", lingkaran inisial, dan daftar siapa yang sudah dan belum.
+
+Batasan: nama hanya dipilih dari daftar dan **tidak diverifikasi**; siapa pun yang memegang URL dan kode bisa menandai atas nama orang lain. Ini satu-satunya hal yang ditulis dashboard ke Sheet.
+
+**Memperbarui dari versi sebelum Perhatian Bersama:** tempel ulang `tracker/Code.gs`, simpan, jalankan **Siapkan Sheet** (menambah PIC "Semua Subbag", kolom J Pengaturan, dan lembar Tanda Baca), lalu **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
 
 **Sudah memasang Code.gs versi lama (sebelum dashboard)?** Tempel ulang seluruh `tracker/Code.gs`, simpan, lalu **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. URL tetap sama. Tanpa langkah ini dashboard menampilkan pesan "Code.gs di Sheet belum versi dashboard".
 
@@ -111,6 +124,8 @@ Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pen
 | Gagal terhubung / jawaban tidak terbaca. | Periksa URL (harus berakhiran `/exec`), dan pastikan deploy memakai *Execute as: Me* dan *Who has access: Anyone*. Setelah mengubah kode, buat *New version* di Manage deployments. |
 | Terlalu banyak kiriman. | Batas 20 kiriman per 10 menit. Tunggu sebentar. |
 | Dashboard terlalu sering dimuat ulang. | Batas 60 kali muat per 10 menit untuk semua pengguna dashboard. Tunggu beberapa menit. |
+| Code.gs di Sheet belum mendukung Perhatian Bersama. | Tempel ulang Code.gs, jalankan Siapkan Sheet, lalu buat *New version* (lihat bagian 9). |
+| Nama tidak ada di daftar pegawai. | Tambahkan nama itu di lembar Pengaturan, kolom J, lalu muat ulang dashboard. |
 | Code.gs di Sheet belum versi dashboard. | Perbarui Code.gs dan buat *New version* (lihat bagian 8). |
 
 ## Catatan teknis (untuk pengelola)

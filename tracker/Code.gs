@@ -3,7 +3,8 @@
  * Google Apps Script yang diikat ke Google Sheet (Extensions → Apps Script).
  *
  * Menerima kiriman keputusan rapat dari aplikasi Notula Otomatis (doPost),
- * dan melayani dashboard baca-saja (doPost dengan aksi "daftar"),
+ * dan melayani dashboard (doPost dengan aksi "daftar" untuk membaca, dan
+ * aksi "tandaiBaca" untuk menandai pesan Perhatian Bersama sudah dibaca),
  * memeriksa kode rahasia, memvalidasi, lalu menulis ke lembar "Keputusan"
  * dan mencatat jejak di lembar "Riwayat".
  *
@@ -13,12 +14,17 @@
  */
 
 const ZONA = 'Asia/Makassar';
-const LEMBAR = { KEP: 'Keputusan', RIW: 'Riwayat', ATUR: 'Pengaturan', RING: 'Ringkasan' };
+const LEMBAR = { KEP: 'Keputusan', RIW: 'Riwayat', ATUR: 'Pengaturan', RING: 'Ringkasan', BACA: 'Tanda Baca' };
 
 // Urutan kolom lembar Keputusan. Jangan digeser setelah dipakai; tambah di kanan saja.
 const KOLOM = ['ID', 'Tanggal Rapat', 'Jenis Rapat', 'Judul Rapat', 'Keputusan / Tindak Lanjut', 'PIC',
   'Tenggat', 'Status', 'Prioritas', 'Catatan', 'Kutipan Notula', 'Dikirim Oleh', 'Dikirim Pada', 'ID Kiriman'];
 const KOL_RIW = ['Waktu', 'ID Keputusan', 'Aksi', 'Kolom', 'Nilai Lama', 'Nilai Baru', 'Oleh'];
+const KOL_BACA = ['Waktu', 'ID Keputusan', 'Nama'];
+// PIC khusus: keputusan untuk seluruh pegawai, tampil sebagai "Perhatian Bersama" di dashboard.
+const PIC_SEMUA = 'Semua Subbag';
+// Kolom daftar pegawai di lembar Pengaturan (J = 10). Diisi pemilik Sheet, satu nama per baris.
+const KOL_PEGAWAI = 10;
 
 const STATUS = ['Belum Mulai', 'Berjalan', 'Selesai', 'Ditunda'];
 const PRIORITAS = ['Rendah', 'Sedang', 'Tinggi'];
@@ -27,6 +33,7 @@ const PIC_BAWAAN = [
   'Sosialisasi, Pendidikan Pemilih, Partisipasi Masyarakat dan SDM',
   'Perencanaan, Data dan Informasi',
   'Keuangan, Umum dan Logistik',
+  PIC_SEMUA,
   'Lainnya'
 ];
 
@@ -39,7 +46,9 @@ const BATAS = {
   SALAH_BLOKIR: 10,      // setelah 10 kode salah, tolak sampai jendela habis
   BACA_JUMLAH: 60,       // permintaan baca dashboard per jendela (terpisah dari kiriman)
   BACA_BARIS: 3000,      // baris keputusan terbaru yang dikirim ke dashboard
-  BACA_RIWAYAT: 100      // baris riwayat terbaru yang dikirim ke dashboard
+  BACA_RIWAYAT: 100,     // baris riwayat terbaru yang dikirim ke dashboard
+  TANDA_JUMLAH: 150,     // tanda "sudah dibaca" per jendela (terpisah dari kiriman dan baca)
+  MAKS_PEGAWAI: 200      // nama pegawai yang dibaca dari Pengaturan
 };
 
 // Sel hash kode rahasia di lembar Pengaturan.
@@ -186,6 +195,41 @@ function susunDaftar_(kep, riw, fmt) {
   return { keputusan: daftar, riwayat: riwayat };
 }
 
+/**
+ * Tanda baca untuk dashboard: { [idKeputusan]: [{ nama, waktu }] }, hanya untuk id di idSemua.
+ * baris: [Waktu, ID Keputusan, Nama] tanpa judul.
+ */
+function susunTandaBaca_(baris, idSemua, fmt) {
+  const ada = {}; (idSemua || []).forEach(function (id) { ada[id] = true; });
+  const hasil = {}, sudah = {};
+  (baris || []).forEach(function (r) {
+    const id = String(r[1] || '').trim(), nama = String(r[2] || '').trim();
+    if (!id || !nama || !ada[id] || sudah[id + '\n' + nama]) return;
+    sudah[id + '\n' + nama] = true;
+    const w = r[0];
+    const waktu = (w && typeof w.getTime === 'function') ? (isNaN(w.getTime()) ? '' : fmt(w, "yyyy-MM-dd'T'HH:mm")) : String(w || '').trim();
+    (hasil[id] = hasil[id] || []).push({ nama: nama, waktu: waktu });
+  });
+  return hasil;
+}
+
+/**
+ * Periksa permintaan "sudah dibaca". kep = baris Keputusan, pegawai = daftar nama di Pengaturan.
+ * Mengembalikan { id, nama } yang bersih, atau melempar galat yang jelas.
+ */
+function validasiTandaBaca_(data, kep, pegawai) {
+  const id = typeof data.id === 'string' ? data.id.trim() : '';
+  if (!/^KPT-\d{4}-\d{4,6}$/.test(id)) throw new Error('ID keputusan tidak sah.');
+  const nama = typeof data.nama === 'string' ? data.nama.trim() : '';
+  if (!nama) throw new Error('Pilih nama Anda dulu.');
+  if (pegawai.indexOf(nama) < 0) throw new Error('Nama tidak ada di daftar pegawai (lembar Pengaturan, kolom J).');
+  const kId = KOLOM.indexOf('ID'), kPic = KOLOM.indexOf('PIC');
+  const r = kep.filter(function (b) { return String(b[kId]).trim() === id; })[0];
+  if (!r) throw new Error('Keputusan ' + id + ' tidak ditemukan.');
+  if (String(r[kPic]).trim() !== PIC_SEMUA) throw new Error('Keputusan ini bukan pesan untuk ' + PIC_SEMUA + '.');
+  return { id: id, nama: nama };
+}
+
 /* =====================================================================
  * BAGIAN 2. Web app
  * ===================================================================== */
@@ -197,10 +241,12 @@ function doPost(e) {
     let data;
     try { data = JSON.parse(e && e.postData ? e.postData.contents : ''); }
     catch (_) { periksaLaju_(); throw new Error('Data bukan JSON yang benar.'); }
-    const baca = data && data.aksi === 'daftar';     // dashboard: baca saja
-    if (baca) periksaLajuBaca_(); else periksaLaju_();
+    const aksi = data && typeof data === 'object' ? data.aksi : '';
+    const baca = aksi === 'daftar';                  // dashboard: membaca data
+    const tanda = aksi === 'tandaiBaca';             // dashboard: "sudah saya baca"
+    if (baca) periksaLajuBaca_(); else if (tanda) periksaLajuTanda_(); else periksaLaju_();
     periksaKode_(data && data.kode);                 // lempar galat jika salah
-    const hasil = baca ? bacaDashboard_() : simpanKiriman_(data);
+    const hasil = baca ? bacaDashboard_() : tanda ? simpanTandaBaca_(data) : simpanKiriman_(data);
     return keluar_(Object.assign({ ok: true }, hasil));
   } catch (err) {
     return keluar_({ ok: false, galat: String((err && err.message) || err) });
@@ -244,6 +290,15 @@ function periksaLajuBaca_() {
   if (n > BATAS.BACA_JUMLAH) throw new Error('Dashboard terlalu sering dimuat ulang. Coba lagi dalam beberapa menit.');
 }
 
+/** Pembatas laju untuk tanda "sudah dibaca" (banyak pegawai bisa menandai bersamaan). */
+function periksaLajuTanda_() {
+  const c = CacheService.getScriptCache();
+  const slot = 'tanda_' + Math.floor(Date.now() / (BATAS.LAJU_DETIK * 1000));
+  const n = parseInt(c.get(slot) || '0', 10) + 1;
+  c.put(slot, String(n), BATAS.LAJU_DETIK);
+  if (n > BATAS.TANDA_JUMLAH) throw new Error('Terlalu banyak tanda baca. Coba lagi dalam beberapa menit.');
+}
+
 function bacaDashboard_() {
   const kep = lembar_(LEMBAR.KEP), riw = lembar_(LEMBAR.RIW);
   const ambil = function (sh, nk) { const n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, nk).getValues() : []; };
@@ -252,6 +307,11 @@ function bacaDashboard_() {
   hasil.hariIni = fmt(new Date(), 'yyyy-MM-dd');
   hasil.status = STATUS;
   hasil.pic = daftarPic_();
+  hasil.picSemua = PIC_SEMUA;
+  hasil.pegawai = daftarPegawai_();
+  const idSemua = hasil.keputusan.filter(function (d) { return d.pic === PIC_SEMUA; }).map(function (d) { return d.id; });
+  const lb = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LEMBAR.BACA);
+  hasil.tandaBaca = lb && idSemua.length ? susunTandaBaca_(ambil(lb, KOL_BACA.length), idSemua, fmt) : {};
   try { hasil.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl(); } catch (_) { hasil.sheetUrl = ''; }
   return hasil;
 }
@@ -294,6 +354,23 @@ function simpanKiriman_(data) {
   return { duplikat: false, jumlah: baris.kep.length, id: ids };
 }
 
+/** Catat "sudah dibaca" (sekali per nama per keputusan). Mengembalikan daftar pembaca keputusan itu. */
+function simpanTandaBaca_(data) {
+  const kep = lembar_(LEMBAR.KEP);
+  const lb = lembar_(LEMBAR.BACA);
+  const n = kep.getLastRow() - 1;
+  const bersih = validasiTandaBaca_(data, n > 0 ? kep.getRange(2, 1, n, KOLOM.length).getValues() : [], daftarPegawai_());
+  const nb = lb.getLastRow() - 1;
+  const lama = nb > 0 ? lb.getRange(2, 1, nb, KOL_BACA.length).getValues() : [];
+  const sudah = lama.some(function (r) { return String(r[1]).trim() === bersih.id && String(r[2]).trim() === bersih.nama; });
+  if (!sudah) {
+    lb.getRange(lb.getLastRow() + 1, 1, 1, KOL_BACA.length).setValues([[new Date(), bersih.id, bersih.nama]]);
+    lama.push([new Date(), bersih.id, bersih.nama]);
+  }
+  const fmt = function (d, pola) { return Utilities.formatDate(d, ZONA, pola); };
+  return { sudahAda: sudah, id: bersih.id, pembaca: susunTandaBaca_(lama, [bersih.id], fmt)[bersih.id] || [] };
+}
+
 /* =====================================================================
  * BAGIAN 3. Penyiapan Sheet, menu, dan pencatat perubahan manual
  * ===================================================================== */
@@ -321,6 +398,19 @@ function siapkanSheet() {
     atur.getRange('E2').setValue('Hash kode rahasia (SHA-256, diisi lewat menu)');
     atur.getRange('E4').setValue('Daftar PIC boleh ditambah di kolom A (baris kosong di bawahnya). Jangan ketik kode rahasia di Sheet ini.');
     atur.setColumnWidth(1, 380); atur.setColumnWidth(5, 320);
+  }
+  // Sheet lama: tambahkan PIC "Semua Subbag" bila belum ada (baris kosong pertama di kolom A).
+  const picAda = nilaiKolom_(atur, 1).map(function (x) { return String(x).trim(); });
+  if (picAda.indexOf(PIC_SEMUA) < 0) {
+    let baris = picAda.indexOf('');
+    baris = baris < 0 ? picAda.length + 2 : baris + 2;
+    atur.getRange(baris, 1).setValue(PIC_SEMUA);
+  }
+  // Daftar pegawai untuk Perhatian Bersama (kolom J).
+  if (!atur.getRange(1, KOL_PEGAWAI).getValue()) {
+    atur.getRange(1, KOL_PEGAWAI).setValue('Pegawai (Perhatian Bersama)').setFontWeight('bold');
+    atur.getRange(1, KOL_PEGAWAI + 1).setValue('Satu nama per baris. Nama ini yang dipilih pegawai di dashboard saat menekan "Sudah saya baca".');
+    atur.setColumnWidth(KOL_PEGAWAI, 280);
   }
 
   // Keputusan
@@ -370,6 +460,18 @@ function siapkanSheet() {
   lindung.removeEditors(lindung.getEditors().filter(function (u) { return u.getEmail() !== saya.getEmail(); }));
   if (lindung.canDomainEdit()) lindung.setDomainEdit(false);
 
+  // Tanda Baca (tambah-saja lewat dashboard, dilindungi: hanya pemilik)
+  const lb = ss.getSheetByName(LEMBAR.BACA) || ss.insertSheet(LEMBAR.BACA);
+  pasangJudul_(lb, KOL_BACA);
+  lb.getRange(2, 1, Math.max(lb.getMaxRows() - 1, 1), 1).setNumberFormat('dd/mm/yyyy HH:mm:ss');
+  lb.setColumnWidth(3, 260);
+  const adaB = lb.getProtections(SpreadsheetApp.ProtectionType.SHEET);
+  const lindungB = adaB.length ? adaB[0] : lb.protect();
+  lindungB.setDescription('Tanda Baca: hanya pemilik yang boleh mengubah');
+  lindungB.addEditor(saya);
+  lindungB.removeEditors(lindungB.getEditors().filter(function (u) { return u.getEmail() !== saya.getEmail(); }));
+  if (lindungB.canDomainEdit()) lindungB.setDomainEdit(false);
+
   // Ringkasan (hanya rumus)
   const ring = ss.getSheetByName(LEMBAR.RING) || ss.insertSheet(LEMBAR.RING);
   {
@@ -379,9 +481,11 @@ function siapkanSheet() {
     rows.push(['Lewat tenggat (belum selesai)', '=COUNTIFS(' + K + G + '2:' + G + ',"<"&TODAY(),' + K + H + '2:' + H + ',"<>Selesai")']);
     rows.push(['', ''], ['PIC', 'Jumlah']);
     const P = String.fromCharCode(64 + kol('PIC'));
-    PIC_BAWAAN.forEach(function (p, i) { rows.push(['=' + "'" + LEMBAR.ATUR + "'!A" + (i + 2), '=COUNTIF(' + K + P + '2:' + P + ',A' + (rows.length + 1) + ')']); });
+    const jmlPic = Math.max(PIC_BAWAAN.length, nilaiKolom_(atur, 1).filter(function (x) { return String(x).trim(); }).length);
+    for (let i = 0; i < jmlPic; i++) rows.push(['=' + "'" + LEMBAR.ATUR + "'!A" + (i + 2), '=COUNTIF(' + K + P + '2:' + P + ',A' + (rows.length + 1) + ')']);
     rows.push(['Belum ada PIC', '=COUNTIFS(' + K + 'A2:A,"<>",' + K + P + '2:' + P + ',"")']);
     // Teks dengan setValues; rumus dengan setFormula memakai pemisah sesuai lokal Sheet.
+    ring.getRange(1, 1, Math.max(ring.getLastRow(), rows.length), 2).clearContent();
     ring.getRange(1, 1, rows.length, 2).setValues(rows.map(function (r) {
       return r.map(function (v) { return /^=/.test(v) ? '' : v; });
     }));
@@ -476,6 +580,16 @@ function nilaiKolom_(sh, kol) {
   return sh.getRange(2, kol, n, 1).getValues().map(function (r) { return r[0]; });
 }
 
+function daftarPegawai_() {
+  const sh = lembar_(LEMBAR.ATUR);
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  const lihat = {};
+  return sh.getRange(2, KOL_PEGAWAI, Math.min(n, BATAS.MAKS_PEGAWAI), 1).getValues()
+    .map(function (r) { return String(r[0] || '').trim().slice(0, 100); })
+    .filter(function (v) { if (!v || lihat[v]) return false; lihat[v] = true; return true; });
+}
+
 function daftarPic_() {
   const v = nilaiKolom_(lembar_(LEMBAR.ATUR), 1).map(function (x) { return String(x).trim(); }).filter(String);
   return v.length ? v : PIC_BAWAAN;
@@ -483,6 +597,6 @@ function daftarPic_() {
 
 /* Untuk pengujian Node (diabaikan oleh Apps Script). */
 if (typeof module !== 'undefined') {
-  module.exports = { susunDaftar_, bersihkanSel_, uraiTanggal_, validasiKiriman_, buatId_, sudahAda_, samaKonstan_, keHex_, susunBaris_,
+  module.exports = { susunDaftar_, susunTandaBaca_, validasiTandaBaca_, PIC_SEMUA, KOL_BACA, KOL_PEGAWAI, bersihkanSel_, uraiTanggal_, validasiKiriman_, buatId_, sudahAda_, samaKonstan_, keHex_, susunBaris_,
     doPost, doGet, KOLOM, KOL_RIW, PIC_BAWAAN, BATAS, catatPerubahan };
 }

@@ -7,7 +7,7 @@ Dibaca Claude Code di awal sesi. Taruh di akar repo `kpuhstrendatin/notularapat`
 Aplikasi web satu halaman (PWA) untuk Humas KPU HST. Alur: pilih jenis notula dan isi info rapat → rekam per pembicara (transkrip langsung via Web Speech, `id-ID`) → Gemini menyusun isi kolom *Kegiatan* → pratinjau yang bisa diedit → unduh **.docx** persis format kantor, atau cetak PDF, atau salin untuk WhatsApp.
 
 - Produksi: https://kpuhstrendatin.github.io/notularapat/ (GitHub Pages, repo publik)
-- Versi saat ini: **v22** (`<meta name="app-build" content="22">`)
+- Versi saat ini: **v23** (`<meta name="app-build" content="23">`)
 - Pengguna: satu orang non-teknis (staf Humas). Pakai di Mac (Safari, Chrome), kadang Windows dan HP. Dipasang sebagai aplikasi Dock (PWA).
 - Zona waktu WITA (Asia/Makassar).
 
@@ -17,8 +17,8 @@ Aplikasi web satu halaman (PWA) untuk Humas KPU HST. Alur: pilih jenis notula da
 |---|---|
 | `index.html` | **Seluruh aplikasi**, satu berkas (~470 KB). HTML + CSS + JS. Ada JSZip dan 5 templat docx (base64) di dalamnya. |
 | `panduan.html` | Panduan bergambar (tombol **Panduan** membuka ini di dalam `<dialog>` + iframe). Mandiri, ~2 MB (gambar base64). Sadar tema aplikasi dan pilihan Mac/Windows/HP. |
-| `sw.js` | Service worker. Cache `notula-v8`. Jaringan dulu, cache sebagai cadangan. Pra-cache `panduan.html` dan `dashboard.html`. |
-| `dashboard.html` | Dashboard Decision Tracker (v22), mandiri (~45 KB), baca saja. Memakai `trkUrl`/`trkKode` yang sama dan `POST {aksi:"daftar",kode}` ke Apps Script. Tampilan meniru aplikasi Vercel lama. |
+| `sw.js` | Service worker. Cache `notula-v9`. Jaringan dulu, cache sebagai cadangan. Pra-cache `panduan.html` dan `dashboard.html`. |
+| `dashboard.html` | Dashboard Decision Tracker (v22), mandiri (~50 KB). Memakai `trkUrl`/`trkKode` yang sama dan `POST {aksi:"daftar",kode}` ke Apps Script. Sejak v23 ada **Perhatian Bersama**: keputusan ber-PIC "Semua Subbag" + tombol "Sudah saya baca" (`POST {aksi:"tandaiBaca",kode,id,nama}`, lembar *Tanda Baca*, daftar pegawai di Pengaturan kolom J). Tampilan meniru aplikasi Vercel lama. |
 | `tracker/` | Decision Tracker: `Code.gs` (Apps Script terikat Sheet), `appsscript.json`, `PANDUAN.md`, `uji-code.js` (uji Node: `node --test tracker/uji-code.js`). |
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | PWA. |
 | `notula-gemini.html` | Salinan lama `index.html`. Boleh diabaikan atau dihapus. |
@@ -65,7 +65,7 @@ Susunan skrip (berurutan, semuanya inline): (1) JSZip, (2) data dan logika utama
 
 **Pratinjau:** baris bisa diedit; sorot baris (klik angka, Shift+klik rentang, seret, klik dua kali) lalu geser/naikkan/turunkan tingkat/hapus; urungkan lewat toast dan Ctrl/Cmd+Z.
 
-**localStorage** (semua dibungkus `try/catch`, lewat pembantu `G`/`S`): `gkey` (API key), `gmodel`, `mode` (mode transkripsi), `hist` (riwayat, maks 15 rapat; tanpa foto dan audio), `draft1` (draf otomatis), `dict` (kamus koreksi "salah = benar"), `plist2` (daftar pembicara), `jenis` (jenis terakhir), `cfg2_*` (kerangka dan isian per jenis), `fz`, `theme`, `view`, `guideOff`, `glob`, `jenisKu` (jenis rapat buatan pengguna, v19–v20), `trkUrl`, `trkKode`, `trkNama`, `trkQueue`, `trkSent` (Decision Tracker, v21), `trkDashPeriode` (dashboard, v22). **Data ada di browser satu perangkat**; pemindahan lewat Ekspor/Impor riwayat (.json).
+**localStorage** (semua dibungkus `try/catch`, lewat pembantu `G`/`S`): `gkey` (API key), `gmodel`, `mode` (mode transkripsi), `hist` (riwayat, maks 15 rapat; tanpa foto dan audio), `draft1` (draf otomatis), `dict` (kamus koreksi "salah = benar"), `plist2` (daftar pembicara), `jenis` (jenis terakhir), `cfg2_*` (kerangka dan isian per jenis), `fz`, `theme`, `view`, `guideOff`, `glob`, `jenisKu` (jenis rapat buatan pengguna, v19–v20), `trkUrl`, `trkKode`, `trkNama`, `trkQueue`, `trkSent` (Decision Tracker, v21), `trkDashPeriode`, `trkDashNama` (dashboard, v22–v23). **Data ada di browser satu perangkat**; pemindahan lewat Ekspor/Impor riwayat (.json).
 
 ## 5. Rilis (wajib tiap perubahan yang sampai ke pengguna)
 

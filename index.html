@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#7a1f2b">
-<meta name="app-build" content="22">
+<meta name="app-build" content="23">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -311,7 +311,7 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 </section>
 </div><aside class="col2" id="side" aria-label="Pratinjau notula"><section><h2>Pratinjau Notula</h2><div id="sideBody" class="pv"></div></section></aside></div>
 </main>
-<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v22</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
+<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v23</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
 <div id="updBar" role="status" style="display:none"><span id="updTx"></span><button id="updReload" class="p" type="button">Muat ulang</button><button id="updLater" type="button">Nanti</button></div>
 <div id="undo" role="status" aria-live="polite"><span id="undoTx"></span><button id="undoBtn" type="button">Urungkan</button></div>
 <div id="dock" role="region" aria-label="Kontrol rekam"><div class="meter" aria-hidden="true"><i id="lvl2"></i></div><div class="in"><button id="prevBtn2" type="button" title="Pembicara sebelumnya" aria-label="Pembicara sebelumnya">←</button><select id="spk2" aria-label="Pembicara (saat merekam: ganti pembicara segmen yang sedang direkam)" title="Saat merekam, ini mengganti pembicara segmen yang sedang direkam"></select><button id="nextBtn2" type="button" title="Pembicara berikutnya" aria-label="Pembicara berikutnya">→</button><span class="tm" id="timer2">00:00</span><button id="pauseBtn2" type="button" style="display:none" aria-label="Jeda rekaman">⏸</button><button id="recBtn2" class="p" type="button">● Rekam</button></div></div>
@@ -1678,7 +1678,7 @@ $('jFile').onchange=async e=>{
 // ===== Decision Tracker: kirim keputusan rapat ke Google Sheet (Apps Script) =====
 // Yang dikirim hanya: judul, tanggal, jenis rapat, nama pengirim, dan keputusan yang dicentang.
 // Tidak pernah: audio, transkrip mentah, atau kunci Gemini. Kode rahasia dikirim di badan permintaan, bukan di URL.
-const TRK_PIC=['Teknis Penyelenggaraan Pemilu dan Hukum','Sosialisasi, Pendidikan Pemilih, Partisipasi Masyarakat dan SDM','Perencanaan, Data dan Informasi','Keuangan, Umum dan Logistik'];
+const TRK_PIC=['Teknis Penyelenggaraan Pemilu dan Hukum','Sosialisasi, Pendidikan Pemilih, Partisipasi Masyarakat dan SDM','Perencanaan, Data dan Informasi','Keuangan, Umum dan Logistik','Semua Subbag'];
 const TRK_PRI=['Rendah','Sedang','Tinggi'];
 const TRK_URL_RE=/^https:\/\/script\.google\.com\/(?:a\/macros\/[^\/\s]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/;
 const Trk={
@@ -1779,7 +1779,7 @@ Keluarkan HANYA JSON ketat tanpa penjelasan dan tanpa blok kode, berbentuk:
 [{"keputusan":"...","pic":null,"tenggat":null,"prioritas":null,"kutipan":"..."}]
 Aturan:
 - "keputusan": kalimat singkat dan jelas tentang apa yang diputuskan atau harus dikerjakan.
-- "pic": isi HANYA jika teks jelas menyebut subbagian penanggung jawab, dan pilih persis salah satu dari: ${TRK_PIC.map(p=>'"'+p+'"').join(', ')}. Selain itu null.
+- "pic": isi HANYA jika teks jelas menyebut subbagian penanggung jawab, dan pilih persis salah satu dari: ${TRK_PIC.map(p=>'"'+p+'"').join(', ')}. Pakai "Semua Subbag" bila keputusan berlaku untuk atau wajib diketahui seluruh pegawai. Selain itu null.
 - "tenggat": isi HANYA jika teks jelas menyebut tanggal batas, format YYYY-MM-DD (tanggal rapat ${$('tgl').value||'tidak diketahui'}). Selain itu null.
 - "prioritas": isi HANYA jika teks jelas menyebut mendesak, segera, atau prioritas; pilih "Rendah", "Sedang", atau "Tinggi". Selain itu null.
 - "kutipan": SATU kalimat asli dari notula yang menjadi dasarnya, disalin persis huruf demi huruf, tanpa tanda # atau - di depannya.

@@ -11,7 +11,7 @@ Aplikasi web satu halaman (PWA) untuk Humas KPU HST. Pilih jenis notula, rekam p
 |---|---|
 | `index.html` | Seluruh aplikasi (HTML, CSS, JS, JSZip, dan templat docx tertanam). |
 | `panduan.html` | Panduan bergambar. |
-| `dashboard.html` | Dashboard Decision Tracker (baca saja), data dari Google Sheet. |
+| `dashboard.html` | Dashboard Decision Tracker, data dari Google Sheet. Termasuk *Perhatian Bersama* (pesan wajib baca untuk seluruh pegawai). |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA (bisa dipasang dan dipakai offline). |
 | `tracker/` | **Decision Tracker**: skrip Google Apps Script untuk mencatat keputusan rapat ke Google Sheet. Mulai dari [`tracker/PANDUAN.md`](tracker/PANDUAN.md). |
 | `CLAUDE.md`, `RENCANA-DECISION-TRACKER.md` | Catatan pengembangan. |
