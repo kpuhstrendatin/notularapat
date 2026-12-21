@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#7a1f2b">
-<meta name="app-build" content="17">
+<meta name="app-build" content="18">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -190,11 +190,18 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 .popt:hover,.popt:focus{background:var(--acs)}
 .popt.cur{background:var(--acs);font-weight:700;color:var(--h)}
 .popt.other{color:var(--h);font-weight:700;border-top:1px solid var(--bd);border-radius:0 0 10px 10px;margin-top:4px}
+
+/* Panduan di dalam aplikasi */
+#pdDlg{border:0;padding:0;width:min(1180px,100vw);height:min(94vh,100dvh);max-width:100vw;max-height:100dvh;border-radius:18px;overflow:hidden;background:var(--bg,#faf7f6);color:var(--tx,#2a1c1f);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#pdDlg::backdrop{background:rgba(20,8,12,.6)}
+#pdDlg .pdh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top,0px));border-bottom:1px solid var(--bd,#e9dddf);font-weight:700;height:56px;box-sizing:border-box}
+#pdDlg iframe{display:block;width:100%;height:calc(100% - 56px);border:0;background:transparent}
+@media (max-width:700px){#pdDlg{width:100vw;height:100dvh;border-radius:0}}
 </style>
 
 </head>
 <body>
-<nav class="nv" aria-label="Navigasi bagian"><div class="in"><a href="#s1">Info</a><a href="#s2">Rekam</a><a href="#s3">Notula</a><a href="#s4">Unduh</a><a href="#s5">Riwayat</a><span class="sp"></span><button id="meetBtn" type="button">Mode Rapat</button><button id="setBtn" type="button" aria-label="Buka pengaturan">⚙ Pengaturan</button></div></nav>
+<nav class="nv" aria-label="Navigasi bagian"><div class="in"><a href="#s1">Info</a><a href="#s2">Rekam</a><a href="#s3">Notula</a><a href="#s4">Unduh</a><a href="#s5">Riwayat</a><span class="sp"></span><button id="guideBtn" type="button" aria-haspopup="dialog">Panduan</button><button id="meetBtn" type="button">Mode Rapat</button><button id="setBtn" type="button" aria-label="Buka pengaturan">⚙ Pengaturan</button></div></nav>
 <header class="hd"><div class="in"><div class="logo"><img src="data:image/png;base64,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" alt="Logo KPU" width="54" height="54"></div><div><h1>Notula Rapat Otomatis</h1><p>KPU Kabupaten Hulu Sungai Tengah</p></div><div class="bar2"></div></div></header>
 <main>
 <div class="wrap"><div class="col1">
@@ -289,7 +296,7 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 </section>
 </div><aside class="col2" id="side" aria-label="Pratinjau notula"><section><h2>Pratinjau Notula</h2><div id="sideBody" class="pv"></div></section></aside></div>
 </main>
-<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v17</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
+<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v18</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
 <div id="updBar" role="status" style="display:none"><span id="updTx"></span><button id="updReload" class="p" type="button">Muat ulang</button><button id="updLater" type="button">Nanti</button></div>
 <div id="undo" role="status" aria-live="polite"><span id="undoTx"></span><button id="undoBtn" type="button">Urungkan</button></div>
 <div id="dock" role="region" aria-label="Kontrol rekam"><div class="meter" aria-hidden="true"><i id="lvl2"></i></div><div class="in"><button id="prevBtn2" type="button" title="Pembicara sebelumnya" aria-label="Pembicara sebelumnya">←</button><select id="spk2" aria-label="Pembicara (saat merekam: ganti pembicara segmen yang sedang direkam)" title="Saat merekam, ini mengganti pembicara segmen yang sedang direkam"></select><button id="nextBtn2" type="button" title="Pembicara berikutnya" aria-label="Pembicara berikutnya">→</button><span class="tm" id="timer2">00:00</span><button id="pauseBtn2" type="button" style="display:none" aria-label="Jeda rekaman">⏸</button><button id="recBtn2" class="p" type="button">● Rekam</button></div></div>
@@ -1470,6 +1477,21 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&picker){closePicker
 window.addEventListener('resize',placePicker);
 window.addEventListener('scroll',e=>{if(picker&&!picker.contains(e.target))placePicker()},true);
 
+</script>
+<dialog id="pdDlg" aria-label="Panduan Notula Otomatis"><div class="pdh"><span>Panduan Notula Otomatis</span><button type="button" id="pdClose">Tutup</button></div><iframe id="pdFrame" title="Panduan Notula Otomatis" loading="lazy"></iframe></dialog>
+<script>
+(function(){
+  var d=document.getElementById('pdDlg'),f=document.getElementById('pdFrame'),b=document.getElementById('guideBtn');
+  if(!d||!f||!b)return;
+  function sync(){try{var t=document.documentElement.getAttribute('data-theme');var r=f.contentDocument&&f.contentDocument.documentElement;if(r){if(t)r.setAttribute('data-theme',t);else r.removeAttribute('data-theme')}}catch(e){}}
+  f.addEventListener('load',sync);
+  b.addEventListener('click',function(){
+    if(!f.getAttribute('src'))f.setAttribute('src','panduan.html');else sync();
+    if(d.showModal)d.showModal();else d.setAttribute('open','');
+  });
+  document.getElementById('pdClose').addEventListener('click',function(){d.close&&d.close()});
+  d.addEventListener('click',function(e){if(e.target===d)d.close&&d.close()});
+})();
 </script>
 </body>
 </html>
