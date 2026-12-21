@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#7a1f2b">
-<meta name="app-build" content="18">
+<meta name="app-build" content="19">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -197,6 +197,7 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 #pdDlg .pdh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top,0px));border-bottom:1px solid var(--bd,#e9dddf);font-weight:700;height:56px;box-sizing:border-box}
 #pdDlg iframe{display:block;width:100%;height:calc(100% - 56px);border:0;background:transparent}
 @media (max-width:700px){#pdDlg{width:100vw;height:100dvh;border-radius:0}}
+.jrow{display:flex;gap:6px;align-items:center}.jrow select{flex:1;min-width:0}.jrow button{white-space:nowrap;flex:none}@media(max-width:520px){.jrow{flex-wrap:wrap}.jrow select{flex-basis:100%}}
 </style>
 
 </head>
@@ -214,7 +215,7 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 <div class="sum" id="infoSum"></div>
 <div id="infoBody">
 <label for="jenis">Jenis notula</label>
-<select id="jenis"></select>
+<div class="jrow"><select id="jenis"></select><button type="button" id="jAdd" title="Tambah jenis rapat sendiri (tersimpan di browser ini)">＋ Jenis baru</button><button type="button" id="jDel" style="display:none" title="Hapus jenis rapat buatan sendiri ini dari browser ini">Hapus jenis</button></div>
 <label for="judul">Judul notula (satu baris = satu baris judul)</label>
 <textarea id="judul" style="min-height:80px"></textarea>
 <div class="row">
@@ -296,7 +297,7 @@ details.more>summary{min-height:36px;display:flex;align-items:center;justify-con
 </section>
 </div><aside class="col2" id="side" aria-label="Pratinjau notula"><section><h2>Pratinjau Notula</h2><div id="sideBody" class="pv"></div></section></aside></div>
 </main>
-<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v18</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
+<footer class="ft"><span>Notula Rapat Otomatis · <b id="ver">v19</b></span><button id="updBtn" type="button">Periksa pembaruan</button><span class="st" id="updSt" role="status" aria-live="polite"></span></footer>
 <div id="updBar" role="status" style="display:none"><span id="updTx"></span><button id="updReload" class="p" type="button">Muat ulang</button><button id="updLater" type="button">Nanti</button></div>
 <div id="undo" role="status" aria-live="polite"><span id="undoTx"></span><button id="undoBtn" type="button">Urungkan</button></div>
 <div id="dock" role="region" aria-label="Kontrol rekam"><div class="meter" aria-hidden="true"><i id="lvl2"></i></div><div class="in"><button id="prevBtn2" type="button" title="Pembicara sebelumnya" aria-label="Pembicara sebelumnya">←</button><select id="spk2" aria-label="Pembicara (saat merekam: ganti pembicara segmen yang sedang direkam)" title="Saat merekam, ini mengganti pembicara segmen yang sedang direkam"></select><button id="nextBtn2" type="button" title="Pembicara berikutnya" aria-label="Pembicara berikutnya">→</button><span class="tm" id="timer2">00:00</span><button id="pauseBtn2" type="button" style="display:none" aria-label="Jeda rekaman">⏸</button><button id="recBtn2" class="p" type="button">● Rekam</button></div></div>
@@ -522,16 +523,34 @@ SEGP.lainnya=SEGP.mingguan;
 RULES.lainnya='Tidak ada aturan tetap: pimpinan rapat, pembuka, dan penutup mengikuti transkrip. Jika tidak disebut jelas, tulis "[perlu dicek]".';
 const NAMES={pleno:'Notula Rapat Pleno PDPB',mingguan:'Notula Rapat Koordinasi Mingguan Internal',fkp:'Notula Forum Konsultasi Publik',rakor:'Notula Rapat Koordinasi PDPB',lainnya:'Rapat Lainnya (ketik sendiri)'};
 ['pleno','mingguan','fkp','rakor','lainnya'].forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=NAMES[k];$('jenis').append(o)});
+// ---- Jenis rapat buatan pengguna (tersimpan di browser ini, kunci 'jenisKu') ----
+const BASEJ=['pleno','mingguan','fkp','rakor','lainnya'];
+let JK={};
+function regJenis(j){
+  if(!j||!/^u[a-z0-9]+$/.test(j.id)||!BASEJ.includes(j.dasar)||!String(j.nama||'').trim())return false;
+  const nama=String(j.nama).trim().replace(/\s+/g,' ').slice(0,80);
+  j={id:j.id,nama,dasar:j.dasar,atur:['ketua','sekr','bebas'].includes(j.atur)?j.atur:'bebas'};
+  JK[j.id]=j;NAMES[j.id]=nama;
+  TPLS[j.id]=Object.assign({},TPLS[j.dasar],{gaya:'Rapat "'+nama+'". Ikuti susunan acara pada KERANGKA. Contoh gaya penulisan kantor: '+TPLS[j.dasar].gaya});
+  SKEL[j.id]=SKEL[j.dasar];SEGP[j.id]=SEGP[j.dasar];
+  RULES[j.id]=j.atur==='ketua'?RULES.pleno:j.atur==='sekr'?RULES.mingguan:RULES.lainnya;
+  if(![...$('jenis').options].some(o=>o.value===j.id)){const o=document.createElement('option');o.value=j.id;o.textContent=nama;$('jenis').append(o)}
+  return true;
+}
+const bj=k=>JK[k]?JK[k].dasar:k;
+function saveJK(){S('jenisKu',JSON.stringify(Object.values(JK)))}
+function ensureJ(d){if(d&&d.jenis&&!TPLS[d.jenis]&&d.jdef&&d.jdef.id===d.jenis&&regJenis(d.jdef))saveJK();return !!(d&&d.jenis&&TPLS[d.jenis])}
+try{(JSON.parse(L('jenisKu','[]'))||[]).forEach(j=>regJenis(j))}catch(e){}
 const FIELDS=['judul','pes','agd','notulis','ttd','plh','tpl'];
 const TTD={ketua:{jab:'Ketua',nama:'H. ARDIANSYAH'},sekr:{jab:'Sekretaris',nama:'RIZKAN YULIZAR DAMHUDI'}};
 const ttdVal=()=>$('ttd').value==='plh'?{jab:'PLH. Ketua',nama:$('plh').value.trim()}:TTD[$('ttd').value];
 const togglePlh=()=>{$('plh').style.display=$('ttd').value==='plh'?'':'none'};
-function dflt(k){const c=TPLS[k];if(k==='lainnya')return {judul:'',pes:TPLS.pleno.peserta.join('\n'),agd:'',notulis:'ROBI SALIM',ttd:'ketua',plh:'',tpl:SKEL.lainnya};return {judul:c.judul.join('\n'),pes:c.peserta.join('\n'),agd:k==='mingguan'?'Mengevaluasi pelaksanaan kegiatan dan kinerja masing-masing subbag, memperkuat koordinasi internal.':c.agenda,notulis:'ROBI SALIM',ttd:k==='mingguan'?'sekr':k==='rakor'?'plh':'ketua',plh:k==='rakor'?c.ttdNama:'',tpl:SKEL[k]}}
+function dflt(k){if(JK[k]){const j=JK[k],o=dflt(j.dasar);o.judul=j.nama.toUpperCase()+'\nKPU KABUPATEN HULU SUNGAI TENGAH';o.agd='';o.tpl=SKEL[k];if(j.atur!=='bebas'){o.ttd=j.atur;o.plh=''}return o}const c=TPLS[k];if(k==='lainnya')return {judul:'',pes:TPLS.pleno.peserta.join('\n'),agd:'',notulis:'ROBI SALIM',ttd:'ketua',plh:'',tpl:SKEL.lainnya};return {judul:c.judul.join('\n'),pes:c.peserta.join('\n'),agd:k==='mingguan'?'Mengevaluasi pelaksanaan kegiatan dan kinerja masing-masing subbag, memperkuat koordinasi internal.':c.agenda,notulis:'ROBI SALIM',ttd:k==='mingguan'?'sekr':k==='rakor'?'plh':'ketua',plh:k==='rakor'?c.ttdNama:'',tpl:SKEL[k]}}
 function loadJenis(){
   const k=$('jenis').value;let sv={};try{sv=JSON.parse(L('cfg2_'+k,'{}'))}catch(e){}
   const df=dflt(k);FIELDS.forEach(f=>{$(f).value=sv[f]!==undefined?sv[f]:df[f]});
   if(sv.tpl===undefined||sv.tpl===OLDSKEL[k]||(sv.tplBase!==undefined&&sv.tpl===sv.tplBase&&sv.tplBase!==SKEL[k]))$('tpl').value=SKEL[k];
-  $('fotoBox').style.display=TPLS[k].foto?'':'none';togglePlh();
+  $('fotoBox').style.display=TPLS[k].foto?'':'none';togglePlh();$('jDel').style.display=JK[k]?'':'none';
   $('judul').placeholder=k==='lainnya'?'Ketik judul rapat, satu baris = satu baris judul. Contoh:\nRAPAT KOORDINASI ...\nKPU KABUPATEN HULU SUNGAI TENGAH':'';
   $('agd').placeholder=k==='lainnya'?'Ketik agenda rapat':'Agenda rapat...';
 }
@@ -650,7 +669,7 @@ $('recBtn').onclick=async()=>{
 $('addBtn').onclick=()=>{if(on)return;segs.push({s:curSpk(),t:''});nextSpk();render();const ts=$('segs').querySelectorAll('textarea');if(ts.length)ts[ts.length-1].focus()};
 $('clrBtn').onclick=()=>{if(on||!segs.length)return;const before=segs.slice();segs=[];touch();render();undoable(before.length+' segmen dihapus',()=>{segs=before;touch();render()})};
 const segText=()=>segs.filter(g=>g.t.trim()).map(g=>'PEMBICARA: '+(g.s.trim()||'(tidak disebut)')+'\n'+g.t.trim()).join('\n\n');
-function plain(){const k=$('jenis').value,ss=segs.filter(g=>g.t.trim());
+function plain(){const k=bj($('jenis').value),ss=segs.filter(g=>g.t.trim());
   if(k==='mingguan'||k==='lainnya')return ss.map((g,i)=>'# '+(i?'Dilanjutkan oleh ':'Pertama penyampaian oleh ')+(g.s.trim()||'pembicara')+':\n- '+g.t.trim().replace(/\n+/g,' ')).join('\n');
   return ss.map(g=>'- '+(g.s.trim()||'pembicara')+':\n-- '+g.t.trim().replace(/\n+/g,' ')).join('\n')}
 function fromSkel(){const sg=plain(),t=$('tpl').value;return t.includes('{{SEGMEN}}')?t.replace('{{SEGMEN}}',()=>sg||'[isi segmen pembicara]'):(t+(sg?'\n'+sg:''))}
@@ -760,7 +779,7 @@ $('docBtn').onclick=async()=>{
   const k=$('jenis').value,T=TPLS[k];
   try{
     const blob=await buildDocx(JSZip,{judul:$('judul').value,tanggal:tglID(),waktu:waktu(),tempat:$('tmp').value,peserta:$('pes').value.split('\n'),agenda:$('agd').value,kegiatan:$('out').value,notulis:$('notulis').value,jab:ttdVal().jab,nama:ttdVal().nama,fotos:T.foto?fotos:[]},T,'blob');
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NOTULENSI_'+(k==='lainnya'?(($('judul').value.split('\n')[0]||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50)||'LAINNYA'):k.toUpperCase())+'_'+($('tgl').value||'')+'.docx';
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NOTULENSI_'+(k==='lainnya'||JK[k]?(($('judul').value.split('\n')[0]||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50)||'LAINNYA'):k.toUpperCase())+'_'+($('tgl').value||'')+'.docx';
     document.body.appendChild(a);a.click();a.remove();$('gst').textContent='Terunduh. Buka dengan Word.';
   }catch(e){$('gst').textContent='Gagal membuat Word: '+e.message}
 };
@@ -783,21 +802,21 @@ $('applyDict').onclick=()=>{segs.forEach(g=>{g.t=applyDict(g.t);if(g.el)g.el.val
 
 // ---- Draf otomatis & peringatan ----
 const DK='draft1';
-function snap(){return {id:Date.now(),jenis:$('jenis').value,judul:($('judul').value.split('\n')[0]||'').trim(),tgl:$('tgl').value,t1:$('t1').value,t2:$('t2').value,tmp:$('tmp').value,zona:$('zona').value,fields:Object.fromEntries(FIELDS.map(f=>[f,$(f).value])),segs:segs.map(g=>({s:g.s,t:g.t})),out:$('out').value}}
+function snap(){return {id:Date.now(),jenis:$('jenis').value,jdef:JK[$('jenis').value]||undefined,judul:($('judul').value.split('\n')[0]||'').trim(),tgl:$('tgl').value,t1:$('t1').value,t2:$('t2').value,tmp:$('tmp').value,zona:$('zona').value,fields:Object.fromEntries(FIELDS.map(f=>[f,$(f).value])),segs:segs.map(g=>({s:g.s,t:g.t})),out:$('out').value}}
 function saveDraft(){if(!segs.some(g=>g.t.trim())&&!$('out').value.trim()){try{localStorage.removeItem(DK)}catch(e){}return}S(DK,JSON.stringify(snap()))}
 function touch(){dirty=true;clearTimeout(saveTm);saveTm=setTimeout(saveDraft,700)}
 document.addEventListener('input',touch);
 function clearDraft(){clearTimeout(saveTm);try{localStorage.removeItem(DK)}catch(e){}dirty=false}
 function applySnap(d){
-  $('jenis').value=d.jenis;S('jenis',d.jenis);loadJenis();
+  ensureJ(d);$('jenis').value=d.jenis;S('jenis',d.jenis);loadJenis();
   FIELDS.forEach(f=>{if(d.fields&&d.fields[f]!==undefined)$(f).value=d.fields[f]});togglePlh();saveJenis();
   ['tgl','t1','t2','tmp','zona'].forEach(f=>{if(d[f])$(f).value=d[f]});
   segs=(d.segs||[]).map(g=>({s:g.s,t:g.t}));cur=-1;render();$('out').value=d.out||'';chkUpd();
 }
 function showDraft(){
   let d=null;try{d=JSON.parse(L(DK,'null'))}catch(e){}
-  if(!d||!d.jenis||!TPLS[d.jenis]){$('draftBox').style.display='none';return}
-  $('draftInfo').textContent=(NAMES[d.jenis]||d.jenis)+' · '+(d.segs||[]).length+' segmen · '+new Date(d.id).toLocaleString('id-ID');
+  if(!ensureJ(d)){$('draftBox').style.display='none';return}
+  $('draftInfo').textContent=(NAMES[d.jenis]||(d.jdef&&d.jdef.nama)||d.jenis)+' · '+(d.segs||[]).length+' segmen · '+new Date(d.id).toLocaleString('id-ID');
   $('draftBox').style.display='';
   $('draftLoad').onclick=()=>{applySnap(d);$('draftBox').style.display='none';dirty=true};
   $('draftDrop').onclick=()=>{const raw=L(DK,'');clearDraft();$('draftBox').style.display='none';undoable('Draf dibuang',()=>{S(DK,raw);showDraft()})};
@@ -964,7 +983,7 @@ function renderHist(){
   if(!h.length){const e=document.createElement('div');e.className='st';e.textContent='Belum ada riwayat. Riwayat tersimpan otomatis saat kamu mengunduh Word.';box.append(e);return}
   h.forEach((d,i)=>{
     const r=document.createElement('div');r.className='hrow';const t=document.createElement('div'),b=document.createElement('b'),s=document.createElement('div');s.className='st';
-    b.textContent=d.judul||(NAMES[d.jenis]||d.jenis);s.textContent=(d.tgl||'')+' · '+(NAMES[d.jenis]||d.jenis)+' · '+(d.segs||[]).length+' segmen';t.append(b,s);
+    b.textContent=d.judul||(NAMES[d.jenis]||(d.jdef&&d.jdef.nama)||d.jenis);s.textContent=(d.tgl||'')+' · '+(NAMES[d.jenis]||(d.jdef&&d.jdef.nama)||d.jenis)+' · '+(d.segs||[]).length+' segmen';t.append(b,s);
     const o=document.createElement('button');o.textContent='Buka';o.onclick=()=>{if(!confirm('Buka riwayat ini? Isian saat ini akan diganti.'))return;applySnap(d);touch();window.scrollTo({top:0,behavior:'smooth'})};
     const x=document.createElement('button');x.textContent='Hapus';x.onclick=()=>{const a=hl(),old=a.slice();a.splice(i,1);S('hist',JSON.stringify(a));renderHist();undoable('Riwayat dihapus',()=>{S('hist',JSON.stringify(old));renderHist()})};
     r.append(t,o,x);box.append(r);
@@ -974,7 +993,7 @@ renderHist();
 $('histSave').onclick=()=>{saveHist();$('gst').textContent='Disimpan ke riwayat.'};
 $('histExport').onclick=()=>dlBlob(new Blob([JSON.stringify(hl())],{type:'application/json'}),'riwayat-notula.json');
 $('histFile').onchange=async e=>{
-  try{const a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a))throw 0;const h=hl();a.filter(d=>d&&d.jenis&&TPLS[d.jenis]).forEach(d=>{if(!h.some(x=>x.id===d.id))h.push(d)});h.sort((x,y)=>y.id-x.id);S('hist',JSON.stringify(h.slice(0,30)));renderHist();$('gst').textContent='Riwayat diimpor.'}
+  try{const a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a))throw 0;const h=hl();a.filter(ensureJ).forEach(d=>{if(!h.some(x=>x.id===d.id))h.push(d)});h.sort((x,y)=>y.id-x.id);S('hist',JSON.stringify(h.slice(0,30)));renderHist();$('gst').textContent='Riwayat diimpor.'}
   catch(err){$('gst').textContent='File riwayat tidak valid.'}
   e.target.value='';
 };
@@ -988,7 +1007,7 @@ $('docBtn').onclick=async()=>{
   const k=$('jenis').value,T=TPLS[k];
   try{
     const blob=await buildDocx(JSZip,{judul:$('judul').value,tanggal:tglID(),waktu:waktu(),tempat:$('tmp').value,peserta:$('pes').value.split('\n'),agenda:$('agd').value,kegiatan:$('out').value,notulis:$('notulis').value,jab:ttdVal().jab,nama:ttdVal().nama,fotos:T.foto?fotos:[]},T,'blob');
-    const base=k==='lainnya'?((($('judul').value.split('\n')[0]||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50))||'LAINNYA'):k.toUpperCase();
+    const base=k==='lainnya'||JK[k]?((($('judul').value.split('\n')[0]||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50))||'LAINNYA'):k.toUpperCase();
     dlBlob(blob,'NOTULENSI_'+base+'_'+($('tgl').value||'')+'.docx');
     saveHist();clearDraft();$('gst').textContent='Terunduh dan disimpan ke riwayat. Buka dengan Word.';
   }catch(e){$('gst').textContent='Gagal membuat Word: '+e.message}
@@ -1492,6 +1511,37 @@ window.addEventListener('scroll',e=>{if(picker&&!picker.contains(e.target))place
   document.getElementById('pdClose').addEventListener('click',function(){d.close&&d.close()});
   d.addEventListener('click',function(e){if(e.target===d)d.close&&d.close()});
 })();
+</script>
+<dialog id="jDlg" aria-label="Tambah jenis rapat"><div class="dlg">
+<div class="dh"><h2 style="margin:0">Tambah jenis rapat</h2><button id="jClose" type="button" aria-label="Tutup">✕</button></div>
+<label for="jNama">Nama jenis rapat</label><input id="jNama" maxlength="80" placeholder="mis. Rapat Koordinasi Badan Adhoc" autocomplete="off">
+<label for="jDasar">Format Word dan kerangka awal mengikuti</label><select id="jDasar"></select>
+<label for="jAtur">Pembukaan dan penutupan rapat oleh</label><select id="jAtur"><option value="bebas">Ikuti transkrip</option><option value="ketua">Ketua – H. Ardiansyah</option><option value="sekr">Sekretaris – Rizkan Yulizar Damhudi</option></select>
+<div class="st" style="margin-top:8px">Templat Word, kerangka acara, dan daftar peserta awal disalin dari format yang dipilih. Setelah dibuat, judul, peserta, agenda, dan kerangka bisa diubah seperti jenis lain. Jenis ini tersimpan di browser ini saja dan ikut terbawa bila riwayat diekspor.</div>
+<div class="bar"><button id="jSave" class="p" type="button">Simpan</button><button id="jCancel" type="button">Batal</button><span class="st" id="jSt" role="status" aria-live="polite"></span></div>
+</div></dialog>
+<script>
+// ===== Tambah jenis rapat (per browser) =====
+BASEJ.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k==='lainnya'?'Format umum (seperti Rapat Lainnya)':NAMES[k];$('jDasar').append(o)});
+$('jAdd').onclick=()=>{$('jNama').value='';$('jDasar').value=bj($('jenis').value);$('jAtur').value='bebas';$('jSt').textContent='';openDlg($('jDlg'));$('jNama').focus()};
+['jClose','jCancel'].forEach(id=>$(id).onclick=()=>closeDlg($('jDlg')));
+$('jDlg').addEventListener('click',e=>{if(e.target===$('jDlg'))closeDlg($('jDlg'))});
+$('jNama').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('jSave').click()}});
+$('jSave').onclick=()=>{
+  const nama=$('jNama').value.trim().replace(/\s+/g,' ');
+  if(!nama){$('jSt').textContent='Isi nama jenis rapat.';$('jNama').focus();return}
+  if(Object.values(NAMES).some(n=>n.toLowerCase()===nama.toLowerCase())){$('jSt').textContent='Nama itu sudah dipakai.';$('jNama').focus();return}
+  const j={id:'u'+Date.now().toString(36),nama,dasar:$('jDasar').value,atur:$('jAtur').value};
+  if(!regJenis(j)){$('jSt').textContent='Gagal menambah jenis.';return}
+  saveJK();$('jenis').value=j.id;S('jenis',j.id);loadJenis();sumUpd();closeDlg($('jDlg'));toast('Jenis "'+nama+'" ditambahkan. Periksa judul, peserta, dan kerangkanya.');
+};
+$('jDel').onclick=()=>{
+  const k=$('jenis').value,j=JK[k];if(!j)return;
+  if(!confirm('Hapus jenis "'+j.nama+'" dari browser ini? Riwayat rapat jenis ini tetap ada.'))return;
+  delete JK[k];delete NAMES[k];saveJK();[...$('jenis').options].forEach(o=>{if(o.value===k)o.remove()});
+  $('jenis').value='mingguan';S('jenis','mingguan');loadJenis();sumUpd();
+  undoable('Jenis "'+j.nama+'" dihapus',()=>{regJenis(j);saveJK();$('jenis').value=k;S('jenis',k);loadJenis();sumUpd()});
+};
 </script>
 </body>
 </html>
