@@ -306,7 +306,8 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
 .hchip[hidden]{display:none}
 .hchip i{width:8px;height:8px;border-radius:50%;background:#6fd39a;box-shadow:0 0 0 3px rgba(111,211,154,.25)}
 @media(max-width:900px){.hchip{padding:7px 10px}.hchip i{display:none}}
-@media(max-width:640px){.hchip{max-width:96px}#hchipTx{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hchipTx .pr{display:none}}
+.hchip .uico{display:none}
+@media(max-width:640px){.hchip{padding:0;width:42px;height:42px;justify-content:center}.hchip .uico{display:block;width:20px;height:20px}#hchipTx{display:none}}
 @media(max-width:640px){.eyebrow{display:none}.top h1{font-size:1.2rem}.logo{width:48px;height:48px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
@@ -321,6 +322,7 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
   <symbol id="i-ref" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
@@ -332,7 +334,7 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
     <div class="top">
       <div class="logo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHAAAABwCAMAAADxPgR5AAAAkFBMVEUAAAALCQnvCgf39/fYp1KhoJ9gYGDd2tLq6+mumV3h4N3OpTimFhaxmTBdDQ3cXC7h0Kqurq6mpabfbE9vb2/TsJmZbl1dXV3gxFarq6yrXSxwl4hgUzO4y8c0WkdciHekzbcwUDkvknIzrYqKe4n0r69RPEO1uMHGusNvdYKq8PDXNkA5PEKLPEnEtrf/tP8F+DXjAAAAMHRSTlMA/v4R/vP761v+n//+//7+/ASp/wT8/a//Yv7+//r+//7+//79A/3k/P8E//3/oQMh4eODAAAM4ElEQVR42q1bh7rbqBLGBw0g3CTZ0h7bpyWbtvW+/9vdaajLJRu+nCYjfqYPw8SY+4YtyyMNczymn0a/cJTWmv84rME16Ju9Nmf6yD4CzRBp4KbLsvsoxgrHb/3hHP+g51XswRzLewlup7X7tDZ474GGc6vl4XgKeB+6Nx/kpgk4TtUNoFngE75pZxl+jbWRqVpY1MkP/Xu8JUIlHtsHKIwjLGGZPINgEcp56/Vv307uoPGFYMq78fx4zx6FafWxwwmAT0yUWac03QFqTw/yTkRrW7x2w2ADEsiUCWAgjlUtYDsrhN5e70TEnSfhBF3JRSQJyTSVAFofTIxGAN3JQgJA5kKPMXCPHImhvA7NbxKgoXUgAaJCoakoMR2g7CtxlB+E25DCUFbBU9SX//5OWgRRWWoCkovwsRkCrtxrfE2/stohU483zK+UZS4huD9CbLUvklla/85//FvTc6iEHKeiXbkvOwhJHJ52dYOp4jj17dfw3Ucbv+ySysXYmorjhzv5sdq15hLxjWQqIYDu1F5X0O4N+/oa0LG17LrpcXbg03T3b7fOVcQ/TSuPCl9xUNf5YM25Qc/1U/fCv7zVLWsd2PJ6vOmMiJiy2ynO5uZQbLXUqm+MdlmGoTMj8JcO7OmOobD4zifomb+3dlFzyuQzkiGtmLKnR4ZA9uSN2rAEaE2AkR48iMZjN1ImuCLByo0BH8dDGkeePywE4z9nCHx6+gWIft6HT6PST+JNAKGfHA0AP34JgYg4AoxmAfDya/AmJFazxm9/FUdnSFzwbyOV+Xm8MYmUj9gpgeHXELifIXEOsDRxDnD/MN5+hsSZsIhinePo/vAoor4w4ulUiBO3pgQeDg8CZkLiWIgzRnGa4eh+n2XXRDXzOMvmhDjlaWmrOQKzLJuSuF/jY6VkiieImxs8LY2d4ej+vM11x4NF14x43jwAOM5tWhH+cXnrc3S7zcZMPeCT7TqbbkTxtsyTFtC1zmYkQ3EzEBV4JxqAFK6HiISnYw5vjYC8lV3/pDXjbDTdjkZj4q7bMK4ysLPNeS+AQxI3T/u0k46n0Vox78k5Q0VYaT4pVojUbLfPE/aR7mZ5PuYpPV1PANWfTLSmzZ7BDZVU5LUe6OT+gHj5UH+FvOf1ELBlKR4IZimcWKFsekTkGQkc6u/+IFOf19tkSUNLdKfRKWMWkIDWz/i1zQZUnrNnRMxat7dP3FyzzswBopoeh8F35GdaLuEa6+3zc9Y39j1xFFm633TUCeQaZyqvp/67vJbO9PiEIyNERN7jWpsNbmRLgNlh06qKTNmue+p7HXBURNi0nGIaM8bjr/1TAiQhbp7wo+2WNsNzeHfZbIQaqOnRDAF3PUAmEDdPg5VH98Ek7g/1c04f4BDArHW/I8B+rYoAZ2NTB7iVkQ1Hc8jq9Nk6awFnQ6IfArpFQHHVuGIueAck8YBARZ3V+GfNc5R6wVMKp2nGLUBUCMLgVZCl+K+1vM2+9joK5C1RyHq1XS8CwtDTzCgpa6CIB1VQFKIz9QQYi/ycE32qMx1Lp3ZxDyBbgwAi+r4P+PrxYS7gPQLStOfE0HsAj8uAmZoDMbcD3PxV+8vn33///HYp8gYBz9tfBbhmEtfq3lrAQ10Q4O+fL0D2gS7+eS372qZA+QhLN4PovhY5ZuKu8ViNp+JDXQNcPr+/Q5GrY6M5rMj7m4DHcgFQInC+NcwtBeTSxT9N43CgDFFLkXoUMjEfXXobta4A4gl1BLhR5T/Qnp+VwB6gGvMHaqnPWUl7c+TtzRXA0o6Cxeago2loCTXr5CS5bvCN14jBepYhGyqHyfzc6LtXKByHw4YMLPqiKCgQ9f2oAu7g9e/VG1hMWVSGicK8xrfYQusrgMcRhQ2mkVSfD+xHen7tjPrS7HbfwAdwrmlMfWi6YMguHdHkUgCTGQdVW7uemoXTwYBfGdAow7aUUJBh5M2uqWtHweaH0/KUpk5ihXntQyTAr5QHQqAisWX+TQAxzSEQLrumw8f/bPSQk2i2LKU8y1/cK8347gE97l/I4DNbjngGZKiPWiQJrxwEDS7hYY6lrqK9BEtluYvnyiLRGHwu2k5SQhG9vL1f3OoN+bljF0+Aa9oLjXPNNyXyIkgZKnrh2lRpnAP/owEvdwT8Er9Y1BzdiXHbvHh37v39Uy+GndX3ESDjmR4gVRNTIdNOcyiHmgW+4Wl6l0PC93WukTfP6hyt/QJvCY8JlASA9CXIax3gCswVwG/I7VPkknfvCgmZUjDDWP9RiO7y8YEac0iAJGL04BiwNI3g7wxIlWSYMwvT1oF1XvsR1eUDxiDiK5pllrvVJ/fu/T+bA6nMBt1twTlVgU4npAs6pdBV1vp5s0jb0Mo5KGsQDBFDxJGie75avb1B3VBdc39u0BcVbOoIx0qn75mQy8GXDAOmKQaM8wG5H7MhBjFIG20QzrpPn97Q5tkGMYtC6ZFbsmx+cq9GDOUA5Ogq0HvVwwXAi5PbFwUMSFrg34ytG/KUeY5MEkDytchrH/FDOpl5nyQfJR50voROgv0Td7qhg1exfElb8bDl/ceH1nWUQiAWHjab8+aAFkOQXriATsLLXQyR61fLmTf+6vnqxyaOXyKfrhjQs/bRDUPRvDQoraJBPTkfSF3QRTeNWDu6CJC5R1I1cjR8WtPrBz8AtHyPgtEGzRTfkiIAm2L0P2QV+jXPcfEoDj056oIVVFQZxw/mv9YMnGdlAzk9mclxjZyMh29Afk5dhiERevoWOXIgQkA/QI4gJ4dHgQhYiDTN0tb0FlisgpWIffdp5shNxX/EbIi9vj174FKye8KjhQuGooPgljagNHqZJrfxf+pJmy9WKzrmuzlAh2jEcdcrApDocE2MxUB4NqRUmz2aADGLJS3Wbdp+8dVRZWQWsHeFq6crq64NRD1pvegzTmLWHB4l/64RkG/VLQY09Yl+NQScL5uk+6I+hfRyTeQVUNPNaMEpgJwi8syT8RU1mofj/aRLESEAWpbO1Gm02oDvReJ50DM5NSyw+y4K+YwBKQLS4RqpJl+JG2L6tJPC6rUuaJCDaWHIts7danSE5IX5JwqyQJP6AsB5Vfacc2GhqAkQNwKF2GqbdrY6o46tGovwyNVEIMMXgY+2xPYEXzDQI3ehJo2tMfnG9Ps7MOUteeJIqvaiPDm2cfnSnOg5JVkhDKao7uBOCLJxLy8EWFCqDw7B/uAODNOqZwfY08FpSbi0WqBFrw79I7JNHAjsTCBHRPRmeGZ6QfCGmMZw/ZYPhK2GLQzTAm2XEsQQJelJ1LXXtewFADC4Y/bCYSMXWxhfSYrOEI9ixdF3rgTd3h0CZmye9epoh20qrHw4kKUUiDM0FHJrYVIKFSNDFNow+7hw5RqB0guaRYplbdfUw1GcCEwjkx+sXXYoHpUKxii5/IfZixIxnch5M4FXKeGzvS4UMg/U0AQHhfdhRjwpUSMNdguA4hyA+jdAVdnyCcMMDnYUPYpIcYn/Yfyxk3K2VnsBFHn2KsiIsbpe1w5fUA9vN8k8CILaFiLnO2ZhoRV5Je12gWCPs10DvSMURw07UQc54pivXcfWtMvLMoHAOYCsWC3dqkPX7qN6Pe2dkFTnq8J8tUtX1+4USC1EL+z8nayojaMuqln3ZlKyutTU1nOStA6qE4MvXR+WSW3wU5WkH/XFdfo6txNepCxD176BsYkbf8ql1o/Kad+PekJmamlvt+OlM1OpkTXlao5t4rjYGyFnOlHlWImV9Jvr5geHTJ0VwkkOEv1enMVRmjYTQb4LuqdOmjGFc21ypMDqOrvXpxWokcB1lgM5CaeQJjHh2gh+2E3YLuC8NcvNGHpxgz4mau7fM0ztP5QeRB7t327Y3sOveomrfMxfbjdRRU388GEYRwduYbGDiE/tlBi6mdxiaoscvkKSxG/kxIXae5si0c5J3YF7uMDe1PGKMwJOEaQJ8GQ0jLhekkLsdu33cZ8AnXu5GQzijb421G9Rzkp2B9odRf5QqU6Hdog8pz3DD1ongwbeypa3W0tFbzhjrkQW4YSuX3JpUHdFTStc3Jr0xAhkJV40GHu7tTXlGk4IdHQoIksETduB9yHhANor1dlO1Nh3vstOqk2notIElHdoLl05JzwAOY+HZUB86XhH9+Ux3aKqXgI3aYCpJBmKKXGFkjI2a5YB/Z0d0Tipf9cmrbniHIEPb5YrAoAmQ25kEfBG096kZXfSs8shjpyKajwfKcHGWaVx7n48qqJQ5uKnDdD6QIxGL+KnhiinLPNwczv3XT/Wdk3+FpMr6bp+pA/a2JQ/BTk2LfZgd0Di01NjuX2sh34Iqq3zEYad86mBnprnYww/268/zYmsNdfSpnHeanul1ofRbJeqyUJHjNFUSDuGcDTHEhPcMtC3B/77w/8BhV3HzdIrzfwAAAAASUVORK5CYII=" alt="Logo KPU"></div>
       <div class="grow"><span class="eyebrow">KPU Kabupaten Hulu Sungai Tengah</span><h1>DECISION <em>TRACKER</em></h1><p>Monitoring Tindak Lanjut Keputusan Rapat KPU Kabupaten Hulu Sungai Tengah</p></div>
-      <button class="hchip" id="hchip" type="button" hidden title="Akun saya: ganti sandi atau keluar"><i></i><span id="hchipTx">Tersambung</span></button>
+      <button class="hchip" id="hchip" type="button" hidden title="Akun saya: ganti sandi atau keluar" aria-label="Akun saya"><i></i><svg class="ico uico" aria-hidden="true"><use href="#i-user"/></svg><span id="hchipTx">Tersambung</span></button>
       <button class="hbtn ghost" id="reload" type="button" title="Muat ulang data"><svg class="ico"><use href="#i-ref"/></svg><span class="tx">Muat ulang</span></button>
       <a class="hbtn" href="./" title="Buka aplikasi Notula Otomatis"><svg class="ico"><use href="#i-doc"/></svg><span class="tx">Buka Notula</span></a>
     </div>
@@ -362,7 +364,7 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
       <div class="pw"><input class="fld" id="mSandi" name="password" type="password" autocomplete="current-password" required><button class="lnk" type="button" id="mLihat" aria-pressed="false">Lihat</button></div>
       <p class="msg err" id="mMsg" role="alert"></p>
       <button class="btn p wide" id="mBtn" type="submit">Masuk</button>
-      <p class="sub" style="margin:14px 0 0">Lupa sandi atau belum punya akun? Hubungi Sekretaris. Sesi tersimpan 30 hari di perangkat ini; tekan nama Anda di kanan atas untuk keluar.</p>
+      <p class="sub" style="margin:14px 0 0">Lupa sandi atau belum punya akun? Hubungi Sekretaris. Sesi tersimpan 30 hari di perangkat ini. Untuk keluar atau ganti sandi, tekan nama Anda (di HP: ikon orang) di kanan atas.</p>
     </form>
   </section>
 
@@ -771,7 +773,7 @@ function bukaDialog(judul,isi,simpanTeks,onSimpan,opsi){
   const f=el('form',{method:'dialog',novalidate:true},
     el('div',{class:'dh'},el('h2',null,judul),el('button',{class:'x',type:'button','aria-label':'Tutup',onclick:()=>dl.close()},'×')),
     el('div',{class:'db'},isi),
-    el('div',{class:'df'},err,el('button',{class:'btn',type:'button',onclick:()=>dl.close()},'Batal'),tSimpan));
+    el('div',{class:'df'},err,el('button',{class:'btn',type:'button',onclick:()=>dl.close()},opsi.batalTeks||'Batal'),tSimpan));
   f.addEventListener('submit',async e=>{e.preventDefault();err.textContent='';
     if(!opsi.tanpaNama&&!namaSah()){err.textContent='Masuk dulu.';return}
     tSimpan.disabled=true;const lama=tSimpan.textContent;tSimpan.textContent=opsi.sibuk||'Menyimpan…';
@@ -1207,7 +1209,7 @@ const PERAN_URUT=['Sekretaris','Kasubbag','Staf','Pimpinan'];
 function tampilSandi(judul,nama,user,sandi){
   bukaDialog(judul,[el('p',null,'Sandi sementara untuk ',el('b',null,nama),' ('+user+'):'),el('p',{class:'sandi'},sandi),
     el('p',{class:'hint'},'Catat atau salin sekarang. Sandi ini tidak bisa dilihat lagi dan wajib diganti saat masuk pertama. Sampaikan langsung ke yang bersangkutan.')],
-    'Salin sandi',async()=>{try{await navigator.clipboard.writeText(sandi);toast('Sandi disalin.')}catch(e){throw new Error('Tidak bisa menyalin otomatis. Pilih teks sandi lalu salin.')}},{tanpaNama:true});
+    'Salin sandi',async()=>{try{await navigator.clipboard.writeText(sandi);toast('Sandi disalin.')}catch(e){throw new Error('Tidak bisa menyalin otomatis. Pilih teks sandi lalu salin.')}},{tanpaNama:true,batalTeks:'Tutup'});
 }
 function bukaAkun(x){
   const baru=!x;x=x||{username:'',nama:'',peran:'Staf',subbag:'',aktif:true};
@@ -1231,8 +1233,9 @@ function bukaAkun(x){
     },{tanpaNama:true});
 }
 function resetSandi(x){
-  bukaDialog('Atur ulang sandi',[el('p',null,'Buat sandi sementara baru untuk ',el('b',null,x.nama),' ('+x.username+')? Sandi lama tidak berlaku dan semua perangkatnya keluar.')],
-    'Atur ulang',async()=>{const j=await kirimSheet({aksi:'akunReset',username:x.username});await muatAkun();return ()=>tampilSandi('Sandi diatur ulang',x.nama,j.username,j.sandi)},{tanpaNama:true});
+  const ada=!!x.adaSandi;
+  bukaDialog(ada?'Atur ulang sandi':'Buat sandi',[el('p',null,'Buat sandi sementara '+(ada?'baru ':'')+'untuk ',el('b',null,x.nama),' ('+x.username+')?'+(ada?' Sandi lama tidak berlaku dan semua perangkatnya keluar.':''))],
+    ada?'Atur ulang':'Buat sandi',async()=>{const j=await kirimSheet({aksi:'akunReset',username:x.username});await muatAkun();return ()=>tampilSandi(ada?'Sandi diatur ulang':'Sandi sementara dibuat',x.nama,j.username,j.sandi)},{tanpaNama:true});
 }
 $('akunAdd').onclick=()=>bukaAkun(null);
 $('aQ').addEventListener('input',renderAkun);

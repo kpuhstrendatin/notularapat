@@ -209,7 +209,8 @@ Tanda baca tercatat atas nama akun yang masuk, jadi tidak bisa lagi menandai ata
 - Kode rahasia pertama ditolak karena tidak sama persis dengan yang diketik di aplikasi. Sarannya: ketik sekali, salin, tempel ke dua tempat. Spasi dan huruf besar ikut dihitung.
 - Dashboard v24–v25 ke Sheet sungguhan (Chrome Mac, lewat Web app versi 4): **Tambah** dari dashboard, **Sudah saya baca**, dan **Ubah** (Status, Catatan, Tenggat) tersimpan, tercatat di Riwayat dengan "(lewat dashboard)", lalu data uji dihapus dari Keputusan, Riwayat, dan Tanda Baca. Uji ini menemukan bahwa Sheet mengubah teks tanggal di Riwayat menjadi tanggal panjang; sejak versi deploy 4 kolom Nilai Lama/Baru ditulis sebagai teks.
 - Laporan dan Impor diuji di Chromium dengan data contoh: pratinjau desktop dan HP, PDF A4 (kop, tabel, tanda tangan), berkas Excel, alur Impor dengan jawaban Gemini tiruan dan tanpa kunci.
-- **Belum diuji:** Safari (Mac/iPhone), Windows, Android, cetak PDF dari Safari, Impor dengan Gemini sungguhan, membuka berkas Excel di Microsoft Excel, antrean kirim ulang saat offline, dan pemicu `catatPerubahan` saat staf mengubah Status di Sheet.
+- Login v29 dipasang di Sheet kantor (22 Des 2026, Web app versi 5): `Siapkan Sheet` membuat lembar Akun, NIP diisi sebagai teks, sandi sementara Sekretaris dibuat lewat menu, lalu masuk dan ganti sandi di dashboard live berhasil (Chrome Mac). Masuk dari HP juga berhasil (dilaporkan pengguna, 22 Des 2026). Bila menu sandi belum dijalankan, kolom Hash Sandi kosong dan tidak ada sandi yang bisa dipakai.
+- **Belum diuji:** login dan menu Akun di Windows, rincian jenis HP/browser yang sudah dipakai, akun Staf dan Pimpinan sungguhan, Safari (Mac/iPhone), Windows, Android, cetak PDF dari Safari, Impor dengan Gemini sungguhan, membuka berkas Excel di Microsoft Excel, antrean kirim ulang saat offline, dan pemicu `catatPerubahan` saat staf mengubah Status di Sheet.
 
 ### Daftar uji manual sebelum presentasi
 
