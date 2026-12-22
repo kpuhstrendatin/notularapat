@@ -41,6 +41,7 @@ function muat(sheetAwal) {
   Object.entries(sheetAwal).forEach(([n, b]) => { lembar[n] = buatLembar(n, b); });
   const cache = new Map();
   const props = new Map();
+  const surat = [], pemicu = [], pesan = [];
   const ctx = {
     console,
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
@@ -59,12 +60,18 @@ function muat(sheetAwal) {
           .replace("'T'", 'T').replace('HH', p(d.getHours())).replace('mm', p(d.getMinutes()));
       }
     },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: n => lembar[n] || null }) },
+    SpreadsheetApp: { getUi: () => ({ alert: t => pesan.push(t) }), getActiveSpreadsheet: () => ({ getSheetByName: n => lembar[n] || null }) },
+    MailApp: { sendEmail: o => { if (/gagal@/.test(o.to)) throw new Error('alamat ditolak'); surat.push(o); } },
+    Session: { getEffectiveUser: () => ({ getEmail: () => 'pemilik@contoh.id' }) },
+    ScriptApp: {
+      WeekDay: { MONDAY: 'SENIN' }, getProjectTriggers: () => pemicu.slice(), deleteTrigger: t => pemicu.splice(pemicu.indexOf(t), 1),
+      newTrigger: fn => { const t = { getHandlerFunction: () => fn }; const b = { timeBased: () => b, onWeekDay: h => { t.hari = h; return b; }, atHour: j => { t.jam = j; return b; }, inTimezone: z => { t.zona = z; return b; }, create: () => { pemicu.push(t); return t; } }; return b; }
+    },
     module: { exports: {} }
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
-  return { m: ctx.module.exports, lembar, cache, props };
+  return { m: ctx.module.exports, lembar, cache, props, surat, pemicu, pesan };
 }
 
 const KODE = 'kode-rahasia-contoh-123';
@@ -574,4 +581,72 @@ test('peran Admin: hak sama dengan Sekretaris; Sekretaris bisa menjadikan diriny
   assert.ok(post(m, { aksi: 'akunDaftar', token: t }).ok);
   assert.ok(post(m, { aksi: 'akunReset', token: t, username: '100000000000000001' }).ok);
   assert.match(post(m, { aksi: 'akunSimpan', token: t, akun: { username: u, nama: 'Sekretaris Contoh', peran: 'Staf', subbag: SUB_A } }).galat, /akun sendiri/);
+});
+
+// ---- Pengingat tenggat ----
+const kpt = (id, pic, tenggat, status, isi) => ({ id, pic, tenggat, status: status || 'Belum Mulai', isi: isi || 'Tugas ' + id });
+
+test('pengingat: memilah terlambat dan minggu ini; batas hari tepat', () => {
+  const { m } = muat({});
+  const p = m.pilahTenggat_([kpt('a', SUB_A, '2026-12-27'), kpt('b', SUB_A, '2026-12-28'), kpt('c', SUB_A, '2027-01-03'), kpt('d', SUB_A, '2027-01-04'),
+    kpt('e', SUB_A, '2026-12-01', 'Selesai'), kpt('f', SUB_A, ''), kpt('g', SUB_A, '2026-12-01', 'Ditunda')], '2026-12-28');
+  sama(p.telat.map(x => x.id), ['g', 'a']);
+  sama(p.dekat.map(x => x.id), ['b', 'c']);
+});
+
+test('pengingat: isi hanya milik subbag dan Semua Subbag; rekap memuat semua; aman dari HTML', () => {
+  const { m } = muat({});
+  const k = [kpt('A1', SUB_A, '2026-12-20', '', 'Tugas <b>A</b> & lain'), kpt('B1', SUB_B, '2026-12-20'), kpt('S1', 'Semua Subbag', '2026-12-29'), kpt('X1', '', '2026-12-28')];
+  const a = m.susunPengingat_(SUB_A, k, '2026-12-28');
+  assert.match(a.judul, /1 terlambat, 1 jatuh tempo minggu ini/);
+  assert.ok(a.teks.includes('A1') && a.teks.includes('S1') && !a.teks.includes('B1') && !a.teks.includes('X1'));
+  assert.ok(a.teks.includes('terlambat 8 hari') && a.teks.includes('besok'));
+  assert.ok(a.html.includes('Tugas &lt;b&gt;A&lt;/b&gt; &amp; lain') && !a.html.includes('<b>A</b>'));
+  const r = m.susunPengingat_(m.REKAP_ADMIN, k, '2026-12-28');
+  ['A1', 'B1', 'S1', 'X1', 'Belum ada PIC'].forEach(x => assert.ok(r.teks.includes(x), x));
+  assert.strictEqual(m.susunPengingat_(SUB_A, [kpt('B1', SUB_B, '2026-12-20')], '2026-12-28'), null);
+});
+
+test('pengingat: alamat dirapikan, yang salah dilaporkan', () => {
+  const { m } = muat({});
+  const r = m.susunAlamat_([[SUB_A, 'a@contoh.id; b@contoh.id, a@contoh.id'], [SUB_B, 'bukan-email'], ['Kosong', ''], ['', 'x@contoh.id']]);
+  sama(r.alamat, [{ nama: SUB_A, email: 'a@contoh.id,b@contoh.id' }]);
+  sama(r.salah, [SUB_B + ': bukan-email']);
+});
+
+function siapPengingat(emailA, emailB) {
+  const r = siapDenganKeputusan();
+  const iT = r.m.KOLOM.indexOf('Tenggat'), kemarin = new Date(Date.now() - 86400000);
+  r.lembar.Keputusan.data.slice(1).forEach(b => { b[iT] = kemarin; });
+  [[SUB_A, emailA], [SUB_B, emailB]].forEach((x, i) => { const at = r.lembar.Pengaturan.data; at[i + 1] = at[i + 1] || []; at[i + 1][r.m.KOL_EMAIL - 1] = x[0]; at[i + 1][r.m.KOL_EMAIL] = x[1]; });
+  return r;
+}
+
+test('pengingat: satu email per subbag, tidak dobel di hari yang sama, tanpa menulis ke lembar', () => {
+  const r = siapPengingat('a@contoh.id', '');
+  const sebelum = JSON.stringify([r.lembar.Keputusan.data, r.lembar.Riwayat.data]);
+  assert.strictEqual(r.m.kirimPengingat(), 1);
+  assert.strictEqual(r.m.kirimPengingat(), 0);
+  sama(r.surat.map(x => x.to), ['a@contoh.id']);
+  assert.strictEqual(JSON.stringify([r.lembar.Keputusan.data, r.lembar.Riwayat.data]), sebelum);
+});
+
+test('pengingat: satu alamat gagal tidak menghentikan yang lain', () => {
+  const r = siapPengingat('gagal@contoh.id', 'b@contoh.id');
+  assert.throws(() => r.m.kirimPengingat(), /gagal dikirim ke Perencanaan/);
+  sama(r.surat.map(x => x.to), ['b@contoh.id']);
+});
+
+test('pengingat: contoh hanya ke pemilik; aktifkan memasang satu pemicu Senin 07 WITA; bisa dimatikan', () => {
+  const r = siapPengingat('a@contoh.id', 'b@contoh.id');
+  r.m.contohPengingat();
+  assert.ok(r.surat.length >= 3 && r.surat.every(x => x.to === 'pemilik@contoh.id' && x.subject.startsWith('[CONTOH] ')));
+  r.m.aktifkanPengingat(); r.m.aktifkanPengingat();
+  assert.strictEqual(r.pemicu.length, 1);
+  sama([r.pemicu[0].getHandlerFunction(), r.pemicu[0].hari, r.pemicu[0].jam, r.pemicu[0].zona], ['kirimPengingat', 'SENIN', 7, 'Asia/Makassar']);
+  r.m.matikanPengingat();
+  assert.strictEqual(r.pemicu.length, 0);
+  const s = siapPengingat('salah', '');
+  s.m.aktifkanPengingat();
+  assert.strictEqual(s.pemicu.length, 0); assert.match(s.pesan.at(-1), /belum benar/);
 });

@@ -27,6 +27,10 @@ const KOL_BACA = ['Waktu', 'ID Keputusan', 'Nama'];
 const PIC_SEMUA = 'Semua Subbag';
 // Kolom daftar pegawai di lembar Pengaturan (J = 10). Diisi pemilik Sheet, satu nama per baris.
 const KOL_PEGAWAI = 10;
+// Alamat email pengingat tenggat di lembar Pengaturan (L = subbag, M = email). Diisi pemilik Sheet.
+const KOL_EMAIL = 12;
+const REKAP_ADMIN = 'Admin (rekap semua)';
+const URL_DASHBOARD = 'https://kpuhstrendatin.github.io/notularapat/dashboard.html';
 
 const STATUS = ['Belum Mulai', 'Berjalan', 'Selesai', 'Ditunda'];
 const PRIORITAS = ['Rendah', 'Sedang', 'Tinggi'];
@@ -392,6 +396,88 @@ function validasiDataAkun_(d, picList) {
     if (!subbag || subbag === PIC_SEMUA || picList.indexOf(subbag) < 0) throw new Error('Pilih subbag untuk ' + peran + '.');
   } else if (subbag && picList.indexOf(subbag) < 0) subbag = '';
   return { username: u, nama: nama, peran: peran, subbag: subbag, aktif: d.aktif !== false };
+}
+
+/* ---------------------------------------------------------------------
+ * Pengingat tenggat (email mingguan). Logika murni.
+ * ------------------------------------------------------------------- */
+
+/** Baris [subbag, email] → [{ nama, email }]. Alamat dipisah koma/titik koma; yang tidak sah masuk `salah`. */
+function susunAlamat_(baris) {
+  const hasil = [], salah = [];
+  (baris || []).forEach(function (r) {
+    const nama = String(r[0] || '').trim(), isi = String(r[1] || '').trim();
+    if (!nama || !isi) return;
+    const sah = [];
+    isi.split(/[,;\s]+/).filter(String).forEach(function (a) {
+      if (/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[A-Za-z]{2,}$/.test(a)) { if (sah.indexOf(a) < 0) sah.push(a); }
+      else salah.push(nama + ': ' + a);
+    });
+    if (sah.length) hasil.push({ nama: nama, email: sah.join(',') });
+  });
+  return { alamat: hasil, salah: salah };
+}
+
+function tambahHari_(iso, n) {
+  const p = iso.split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+}
+function selisihHari_(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+
+/** Keputusan yang perlu diingatkan: lewat tenggat, atau jatuh tempo hari ini s.d. 6 hari ke depan. Terlama dulu. */
+function pilahTenggat_(keputusan, hariIni) {
+  const batas = tambahHari_(hariIni, 6);
+  const urut = function (a, b) { return a.tenggat < b.tenggat ? -1 : a.tenggat > b.tenggat ? 1 : 0; };
+  const buka = (keputusan || []).filter(function (d) { return d.tenggat && d.status !== 'Selesai'; });
+  return {
+    telat: buka.filter(function (d) { return d.tenggat < hariIni; }).sort(urut),
+    dekat: buka.filter(function (d) { return d.tenggat >= hariIni && d.tenggat <= batas; }).sort(urut)
+  };
+}
+
+/** Isi email untuk satu penerima, atau null bila tidak ada yang perlu diingatkan. */
+function susunPengingat_(nama, keputusan, hariIni) {
+  const rekap = nama === REKAP_ADMIN;
+  const milik = keputusan.filter(function (d) { return rekap || d.pic === nama || d.pic === PIC_SEMUA; });
+  const p = pilahTenggat_(milik, hariIni);
+  if (!p.telat.length && !p.dekat.length) return null;
+  const E = function (v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const tgl = function (iso) { const a = iso.split('-').map(Number); return a[2] + ' ' + BLN[a[1] - 1] + ' ' + a[0]; };
+  const MAKS = 30;
+  const ringkas = [];
+  if (p.telat.length) ringkas.push(p.telat.length + ' terlambat');
+  if (p.dekat.length) ringkas.push(p.dekat.length + ' jatuh tempo minggu ini');
+  const kapan = function (d) {
+    const n = selisihHari_(hariIni, d.tenggat);
+    return n < 0 ? 'terlambat ' + (-n) + ' hari' : n === 0 ? 'hari ini' : n === 1 ? 'besok' : n + ' hari lagi';
+  };
+  const teks = ['Pengingat tenggat: ' + nama, ringkas.join(', ') + ' (per ' + tgl(hariIni) + ')', ''];
+  let html = '';
+  [['Terlambat', p.telat, '#b3261e'], ['Jatuh tempo minggu ini', p.dekat, '#8a5a00']].forEach(function (b) {
+    if (!b[1].length) return;
+    teks.push(b[0].toUpperCase() + ' (' + b[1].length + ')');
+    html += '<h3 style="margin:22px 0 8px;font-size:15px;color:' + b[2] + '">' + b[0] + ' (' + b[1].length + ')</h3>';
+    b[1].slice(0, MAKS).forEach(function (d) {
+      const isi = d.isi.length > 220 ? d.isi.slice(0, 219) + '…' : d.isi;
+      const pic = d.pic || 'Belum ada PIC';
+      const tampilPic = rekap || d.pic === PIC_SEMUA;
+      teks.push('- ' + isi, '  ' + d.id + ' | Tenggat ' + tgl(d.tenggat) + ' (' + kapan(d) + ') | ' + d.status + (tampilPic ? ' | ' + pic : ''));
+      html += '<div style="border:1px solid #eadfe0;border-left:4px solid ' + b[2] + ';border-radius:8px;padding:10px 12px;margin:0 0 8px">' +
+        '<div style="font-weight:600">' + E(isi) + '</div><div style="font-size:13px;color:#6f5f61;margin-top:4px">Tenggat <b>' + tgl(d.tenggat) + '</b> (' + kapan(d) + ') &middot; ' +
+        E(d.status) + (tampilPic ? ' &middot; ' + E(pic) : '') + ' &middot; ' + E(d.id) + '</div></div>';
+    });
+    if (b[1].length > MAKS) { const l = '… dan ' + (b[1].length - MAKS) + ' lainnya di dashboard.'; teks.push(l); html += '<p style="font-size:13px;color:#6f5f61">' + l + '</p>'; }
+    teks.push('');
+  });
+  teks.push('Perbarui status di dashboard: ' + URL_DASHBOARD, '', 'Email otomatis dari Decision Tracker KPU Kabupaten Hulu Sungai Tengah.');
+  html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#241517;max-width:620px;margin:0 auto">' +
+    '<div style="background:#7a1f2b;color:#ffffff;border-radius:12px;padding:16px 20px"><div style="font-size:12px;color:#f3d48a;font-weight:bold">DECISION TRACKER</div>' +
+    '<div style="font-size:19px;font-weight:bold">Pengingat tenggat</div><div style="font-size:14px">' + E(nama) + '</div></div>' +
+    '<p style="margin:16px 0 0"><b>' + ringkas.join(', ') + '</b> per ' + tgl(hariIni) + '.</p>' + html +
+    '<p style="margin:20px 0"><a href="' + URL_DASHBOARD + '" style="background:#7a1f2b;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 18px;border-radius:8px;display:inline-block">Buka dashboard</a></p>' +
+    '<p style="font-size:12px;color:#6f5f61">Bila sudah dikerjakan, tandai <b>Selesai</b> di dashboard agar tidak diingatkan lagi. Email otomatis dari Decision Tracker KPU Kabupaten Hulu Sungai Tengah.</p></div>';
+  return { judul: 'Pengingat tenggat: ' + ringkas.join(', ') + (rekap ? ' (rekap semua)' : ''), teks: teks.join('\n'), html: html };
 }
 
 /* =====================================================================
@@ -774,7 +860,83 @@ function onOpen() {
     .addItem('Siapkan Sheet', 'siapkanSheet')
     .addItem('Atur kode rahasia', 'aturKodeRahasia')
     .addItem('Buat sandi sementara (baris terpilih di lembar Akun)', 'buatSandiSementara')
+    .addSeparator()
+    .addItem('Pengingat tenggat: kirim contoh ke email saya', 'contohPengingat')
+    .addItem('Pengingat tenggat: aktifkan tiap Senin pagi', 'aktifkanPengingat')
+    .addItem('Pengingat tenggat: matikan', 'matikanPengingat')
     .addToUi();
+}
+
+/* ---- Pengingat tenggat ---- */
+
+function dataPengingat_() {
+  const kep = lembar_(LEMBAR.KEP), atur = lembar_(LEMBAR.ATUR);
+  const fmt = function (d, pola) { return Utilities.formatDate(d, ZONA, pola); };
+  const n = kep.getLastRow() - 1, m = atur.getLastRow() - 1;
+  const a = susunAlamat_(m > 0 ? atur.getRange(2, KOL_EMAIL, m, 2).getValues() : []);
+  return {
+    keputusan: susunDaftar_(n > 0 ? kep.getRange(2, 1, n, KOLOM.length).getValues() : [], [], fmt).keputusan,
+    hariIni: fmt(new Date(), 'yyyy-MM-dd'), alamat: a.alamat, salah: a.salah
+  };
+}
+
+function kirimEmail_(ke, isi, awalan) {
+  MailApp.sendEmail({ to: ke, subject: (awalan || '') + isi.judul, body: isi.teks, htmlBody: isi.html, name: 'Decision Tracker KPU HST' });
+}
+
+/** Dijalankan pemicu tiap Senin pagi. Satu email per subbag; tidak mengirim bila tidak ada yang perlu diingatkan. */
+function kirimPengingat() {
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(15000);
+  try {
+    const d = dataPengingat_(), props = PropertiesService.getScriptProperties();
+    const gagal = [];
+    let kirim = 0;
+    d.alamat.forEach(function (a) {
+      const tanda = 'ingat_' + a.nama;
+      if (props.getProperty(tanda) === d.hariIni) return;   // pemicu Google kadang berjalan dua kali
+      const isi = susunPengingat_(a.nama, d.keputusan, d.hariIni);
+      if (!isi) return;
+      try { kirimEmail_(a.email, isi); props.setProperty(tanda, d.hariIni); kirim++; }
+      catch (e) { gagal.push(a.nama + ': ' + ((e && e.message) || e)); }
+    });
+    // Galat dilempar setelah semua dicoba, supaya Google memberi tahu pemilik Sheet.
+    if (gagal.length) throw new Error('Pengingat gagal dikirim ke ' + gagal.join('; '));
+    return kirim;
+  } finally { kunci.releaseLock(); }
+}
+
+function beriTahu_(teks) { try { SpreadsheetApp.getUi().alert(teks); } catch (_) { console.log(teks); } }
+
+/** Menu: semua contoh dikirim hanya ke email pemilik yang menjalankan, bukan ke subbag. */
+function contohPengingat() {
+  const d = dataPengingat_(), saya = Session.getEffectiveUser().getEmail();
+  const nama = daftarPic_().filter(function (p) { return p !== PIC_SEMUA && p !== 'Lainnya'; }).concat([REKAP_ADMIN]);
+  let n = 0;
+  nama.forEach(function (x) {
+    const isi = susunPengingat_(x, d.keputusan, d.hariIni);
+    if (isi) { kirimEmail_(saya, isi, '[CONTOH] '); n++; }
+  });
+  beriTahu_(n ? n + ' email contoh dikirim ke ' + saya + '. Subbag belum menerima apa pun.' : 'Tidak ada keputusan yang terlambat atau jatuh tempo minggu ini, jadi tidak ada contoh yang dikirim.');
+}
+
+function hapusPemicuPengingat_() {
+  const t = ScriptApp.getProjectTriggers().filter(function (x) { return x.getHandlerFunction() === 'kirimPengingat'; });
+  t.forEach(function (x) { ScriptApp.deleteTrigger(x); });
+  return t.length;
+}
+
+function aktifkanPengingat() {
+  const d = dataPengingat_();
+  if (d.salah.length) { beriTahu_('Alamat email belum benar di lembar Pengaturan kolom M:\n' + d.salah.join('\n')); return; }
+  if (!d.alamat.length) { beriTahu_('Isi dulu alamat email di lembar Pengaturan kolom M.'); return; }
+  hapusPemicuPengingat_();
+  ScriptApp.newTrigger('kirimPengingat').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).inTimezone(ZONA).create();
+  beriTahu_('Pengingat aktif: tiap Senin antara pukul 07.00 dan 08.00 WITA, ke:\n' + d.alamat.map(function (a) { return a.nama + ' → ' + a.email; }).join('\n'));
+}
+
+function matikanPengingat() {
+  beriTahu_(hapusPemicuPengingat_() ? 'Pengingat dimatikan.' : 'Pengingat memang belum aktif.');
 }
 
 /** Aman dijalankan berulang. Tidak menghapus data. */
@@ -806,6 +968,14 @@ function siapkanSheet() {
     atur.getRange(1, KOL_PEGAWAI).setValue('Pegawai (Perhatian Bersama)').setFontWeight('bold');
     atur.getRange(1, KOL_PEGAWAI + 1).setValue('Satu nama per baris. Nama ini yang dipilih pegawai di dashboard saat menekan "Sudah saya baca".');
     atur.setColumnWidth(KOL_PEGAWAI, 280);
+  }
+  // Alamat email pengingat tenggat (kolom L dan M). Hanya dibuat bila kedua kolom masih kosong.
+  const sudahEmail = atur.getRange(1, KOL_EMAIL, atur.getMaxRows(), 2).getValues().some(function (r) { return r[0] !== '' || r[1] !== ''; });
+  if (!sudahEmail) {
+    const penerima = daftarPic_().filter(function (p) { return p !== PIC_SEMUA && p !== 'Lainnya'; }).concat([REKAP_ADMIN]);
+    atur.getRange(1, KOL_EMAIL, 1, 2).setValues([['Penerima pengingat tenggat', 'Email (boleh lebih dari satu, pisahkan koma)']]).setFontWeight('bold');
+    atur.getRange(2, KOL_EMAIL, penerima.length, 1).setValues(penerima.map(function (p) { return [p]; }));
+    atur.setColumnWidth(KOL_EMAIL, 380); atur.setColumnWidth(KOL_EMAIL + 1, 320);
   }
 
   // Keputusan
@@ -1039,7 +1209,7 @@ function daftarPic_() {
 
 /* Untuk pengujian Node (diabaikan oleh Apps Script). */
 if (typeof module !== 'undefined') {
-  module.exports = { bakuUsername_, susunAkun_, kolomBoleh_, bolehTambah_, periksaHakUbah_, validasiDataAkun_, periksaSandiBaru_, namaPegawaiAkun_, KOL_AKUN, PERAN, kelola_, hashSandi_, cocokSandi_, sandiSementara_,
+  module.exports = { bakuUsername_, susunAkun_, kolomBoleh_, bolehTambah_, periksaHakUbah_, validasiDataAkun_, periksaSandiBaru_, namaPegawaiAkun_, KOL_AKUN, PERAN, kelola_, susunAlamat_, pilahTenggat_, susunPengingat_, kirimPengingat, contohPengingat, aktifkanPengingat, matikanPengingat, KOL_EMAIL, REKAP_ADMIN, hashSandi_, cocokSandi_, sandiSementara_,
     susunDaftar_, susunTandaBaca_, validasiTandaBaca_, validasiUbah_, PIC_SEMUA, KOL_BACA, KOL_PEGAWAI, bersihkanSel_, uraiTanggal_, validasiKiriman_, buatId_, sudahAda_, samaKonstan_, keHex_, susunBaris_,
     doPost, doGet, KOLOM, KOL_RIW, PIC_BAWAAN, BATAS, catatPerubahan };
 }

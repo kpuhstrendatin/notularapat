@@ -102,6 +102,8 @@ Safari dan Chrome di Mac (utama), Chrome/Edge di Windows, Safari iPhone, Chrome 
 3. Repo publik: sebelum commit/push, pindai diff untuk kunci, URL Web app, ID Sheet, kode rahasia, dan nama pegawai. Peringatkan pengguna bila ada.
 4. Gagasan yang belum diminta (tanyakan dulu): ekspor daftar hadir otomatis, pencarian di riwayat, templat jenis rapat baru dari contoh .docx.
 
+5. **Pengingat tenggat** (Code.gs, 22 Des 2026): `kirimPengingat` lewat pemicu Senin 07.00 WITA memakai kode terbaru di editor, bukan versi Web app. Alamat email di Pengaturan kolom L–M (`KOL_EMAIL`). Diuji di Node, lalu dipasang di Sheet kantor 22 Des 2026: email contoh terkirim; kiriman otomatis pertama dijadwalkan 28 Des 2026 dan belum terbukti. Izin baru `MailApp`: setelah menempel Code.gs, setujui izin sebelum membuat versi Web app baru.
+
 ## 10. Hal yang tidak boleh diklaim
 
 Jangan menyatakan sesuatu "sudah berjalan di Safari/HP/Windows" bila hanya diuji di Chromium desktop. Jangan menyatakan transkripsi suara teruji bila tidak ada mikrofon. Tuliskan batas pengujian di ringkasan akhir.

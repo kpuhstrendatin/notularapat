@@ -163,6 +163,20 @@ Tanda baca tercatat atas nama akun yang masuk, jadi tidak bisa lagi menandai ata
 
 ---
 
+## 9d. Pengingat tenggat lewat email
+
+Tiap Senin antara pukul 07.00 dan 08.00 WITA, setiap subbag menerima satu email berisi keputusan yang **terlambat** dan yang **jatuh tempo minggu itu** (Senin sampai Minggu), termasuk keputusan *Semua Subbag*. Yang sudah **Selesai** tidak diingatkan. Bila tidak ada yang perlu diingatkan, email tidak dikirim. Baris *Admin (rekap semua)* menerima gabungan semua subbag dan keputusan tanpa PIC.
+
+**Memasang (sekali, oleh pemilik Sheet)**
+
+1. Tempel ulang seluruh `tracker/Code.gs`, simpan. Tidak perlu New version di Manage deployments.
+2. Jalankan **Decision Tracker → Siapkan Sheet**, lalu setujui izin baru **mengirim email atas nama Anda**. Lakukan segera setelah menyimpan: sebelum izin disetujui, pencatatan perubahan di Sheet ke Riwayat bisa tertunda.
+3. Di lembar **Pengaturan** kolom **M**, isi alamat email di samping nama subbag (kolom L). Lebih dari satu alamat dipisah koma. Baris yang dikosongkan tidak dikirimi.
+4. Muat ulang Sheet, lalu jalankan **Pengingat tenggat: kirim contoh ke email saya**. Semua contoh hanya masuk ke email Anda.
+5. Bila isinya sudah benar, jalankan **Pengingat tenggat: aktifkan tiap Senin pagi**.
+
+Alamat bisa diubah kapan saja di kolom M tanpa mengaktifkan ulang. Untuk berhenti, jalankan **Pengingat tenggat: matikan**. Email dikirim dari akun Google pemilik Sheet. Alamat email hanya ada di Sheet; jangan disalin ke repo.
+
 ## Keamanan dan keterbatasan (baca)
 
 - **Jangan kirim data pemilih, data pribadi pegawai, atau informasi rahasia** ke Decision Tracker.
