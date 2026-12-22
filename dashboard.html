@@ -364,7 +364,7 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
       <div class="pw"><input class="fld" id="mSandi" name="password" type="password" autocomplete="current-password" required><button class="lnk" type="button" id="mLihat" aria-pressed="false">Lihat</button></div>
       <p class="msg err" id="mMsg" role="alert"></p>
       <button class="btn p wide" id="mBtn" type="submit">Masuk</button>
-      <p class="sub" style="margin:14px 0 0">Lupa sandi atau belum punya akun? Hubungi Sekretaris. Sesi tersimpan 30 hari di perangkat ini. Untuk keluar atau ganti sandi, tekan nama Anda (di HP: ikon orang) di kanan atas.</p>
+      <p class="sub" style="margin:14px 0 0">Lupa sandi atau belum punya akun? Hubungi Admin. Sesi tersimpan 30 hari di perangkat ini. Untuk keluar atau ganti sandi, tekan nama Anda (di HP: ikon orang) di kanan atas.</p>
     </form>
   </section>
 
@@ -413,7 +413,7 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
   <section class="view" id="v-atur" aria-label="Sambungan" hidden>
     <div class="card connect">
       <h2>Sambungkan ke Google Sheet</h2>
-      <p class="sub">Biasanya tidak perlu diisi: buka saja <b>tautan dari Sekretaris</b>, dashboard tersambung sendiri. Bila sudah diisi di aplikasi Notula pada browser ini, alamatnya dipakai otomatis.</p>
+      <p class="sub">Biasanya tidak perlu diisi: buka saja <b>tautan dari Admin</b>, dashboard tersambung sendiri. Bila sudah diisi di aplikasi Notula pada browser ini, alamatnya dipakai otomatis.</p>
       <label for="cUrl">URL Decision Tracker (Web app, berakhiran /exec)</label>
       <input class="fld" id="cUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
       <div class="act"><button class="btn p" id="cSave" type="button">Simpan</button><span class="msg" id="cMsg" role="status" aria-live="polite"></span></div>
@@ -473,7 +473,7 @@ const LF={q:'',s:'',p:'',o:'tenggat'};
 function cfg(){return {url:L('trkUrl','').trim(),token:L('trkToken','')}}
 let SAYA=(()=>{try{return JSON.parse(L('trkAkun','null'))}catch(e){return null}})();
 const ADA_URL=()=>URL_RE.test(cfg().url);
-// Tautan dari Sekretaris: dashboard.html#sambung=<URL Web app>. Hanya alamat, tanpa rahasia.
+// Tautan dari Admin: dashboard.html#sambung=<URL Web app>. Hanya alamat, tanpa rahasia.
 (function(){const h=location.hash||'';if(h.indexOf('#sambung=')!==0)return;
   let u='';try{u=decodeURIComponent(h.slice(9))}catch(e){}
   if(URL_RE.test(u)){S('trkUrl',u);if(u!==L('trkUrlLama',''))S('trkUrlLama',u)}
@@ -483,7 +483,7 @@ function keluarLokal(pesan){simpanSesi('',null);DATA=null;muatPada=null;tampilMa
 function tampilMasuk(pesan){
   document.body.classList.add('belum-masuk');
   VIEWS.forEach(x=>$('v-'+x).hidden=true);
-  if(!ADA_URL()){tampil('atur');document.body.classList.add('belum-masuk');$('v-atur').hidden=false;$('cMsg').className='msg';$('cMsg').textContent='Dashboard belum tahu alamat Sheet. Buka tautan dari Sekretaris, atau tempel URL di atas.';return}
+  if(!ADA_URL()){tampil('atur');document.body.classList.add('belum-masuk');$('v-atur').hidden=false;$('cMsg').className='msg';$('cMsg').textContent='Dashboard belum tahu alamat Sheet. Buka tautan dari Admin, atau tempel URL di atas.';return}
   $('v-masuk').hidden=false;$('mMsg').textContent=pesan||'';
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   setTimeout(()=>{const u=$('mUser');if(u&&!u.value)u.focus();else $('mSandi').focus()},50);
@@ -491,7 +491,7 @@ function tampilMasuk(pesan){
 function sesiGagal(m){if(/^Sesi berakhir/.test(m)){keluarLokal(m);return true}if(/Ganti sandi sementara/.test(m)){bukaGantiSandi(true);return true}return false}
 async function panggil(body){
   const c=cfg();
-  if(!URL_RE.test(c.url))throw new Error('Dashboard belum tersambung. Buka tautan dari Sekretaris.');
+  if(!URL_RE.test(c.url))throw new Error('Dashboard belum tersambung. Buka tautan dari Admin.');
   let r;
   try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow',cache:'no-store'})}
   catch(e){throw new Error('Tidak bisa terhubung ke Google Sheet. Periksa internet, lalu coba lagi.')}
@@ -500,19 +500,20 @@ async function panggil(body){
   if(!j||!j.ok)throw new Error(j&&j.galat?j.galat:'Ditolak oleh Sheet.');
   return j;
 }
-// Hak akses (cermin aturan di Code.gs; Sheet tetap memeriksa ulang).
+// Hak akses (cermin aturan di Code.gs; Sheet tetap memeriksa ulang). Sekretaris dan Admin haknya sama.
+const kelola=p=>p==='Sekretaris'||p==='Admin';
 function kolomBoleh(pic){
   const a=SAYA;if(!a)return[];
-  if(a.peran==='Sekretaris')return['isi','pic','tenggat','status','prioritas','catatan'];
+  if(kelola(a.peran))return['isi','pic','tenggat','status','prioritas','catatan'];
   if(a.peran==='Pimpinan')return['prioritas','catatan'];
   // Staf dan Kasubbag: keputusan subbagnya dan "Semua Subbag", semua kolom kecuali PIC.
   if(!a.subbag||(pic!==a.subbag&&pic!==PIC_SEMUA_D()))return[];
   return['isi','tenggat','status','prioritas','catatan'];
 }
 const PIC_SEMUA_D=()=>(DATA&&DATA.picSemua)||'Semua Subbag';
-const bisaTambah=()=>!!SAYA&&(SAYA.peran==='Sekretaris'||((SAYA.peran==='Kasubbag'||SAYA.peran==='Staf')&&!!SAYA.subbag));
+const bisaTambah=()=>!!SAYA&&(kelola(SAYA.peran)||((SAYA.peran==='Kasubbag'||SAYA.peran==='Staf')&&!!SAYA.subbag));
 function aturTampilanPeran(){
-  const sek=!!SAYA&&SAYA.peran==='Sekretaris';
+  const sek=!!SAYA&&kelola(SAYA.peran);
   $('tabAkun').hidden=!sek;
   $('addBtn').hidden=!bisaTambah();$('imporBtn').hidden=!bisaTambah();
   if(SAYA){const t=$('hchipTx');t.textContent=SAYA.nama;t.append(el('span',{class:'pr'},' · '+SAYA.peran))}
@@ -654,7 +655,7 @@ function renderBersama(B,daftar){
   const peg=pegawai(),nama=namaSah();
   const pilih=el('b',null,nama||'-');
   const bd=el('div',{class:'bd'});
-  if(!peg.length)bd.append(el('p',{class:'msg'},'Daftar pegawai belum diisi. Sekretaris menambah akun pegawai di menu Akun.'));
+  if(!peg.length)bd.append(el('p',{class:'msg'},'Daftar pegawai belum diisi. Admin menambah akun pegawai di menu Akun.'));
   if(PB.msg)bd.append(el('p',{class:'msg',role:'alert'},PB.msg));
   const aktif=daftar.filter(pbAktif),lama=daftar.length-aktif.length;
   const wajib=nama?aktif.filter(d=>!sudahSaya(d.id)):aktif;
@@ -700,7 +701,7 @@ function renderDash(){
     if(sedang||($('alert').hidden&&URL_RE.test(cfg().url)&&cfg().token)){[0,1,2].forEach(()=>B.append(el('div',{class:'sk'})));return}
     const ada=URL_RE.test(cfg().url)&&cfg().token;
     B.append(el('div',{class:'card'},el('h2',null,ada?'Data belum bisa dimuat':'Belum tersambung'),
-      el('p',{class:'sub'},ada?'Lihat pesan di atas. Setelah diperbaiki, tekan Coba lagi.':'Buka tautan dari Sekretaris, lalu masuk dengan NIP dan sandi.'),
+      el('p',{class:'sub'},ada?'Lihat pesan di atas. Setelah diperbaiki, tekan Coba lagi.':'Buka tautan dari Admin, lalu masuk dengan NIP dan sandi.'),
       el('p',null,ada?el('button',{class:'btn p',type:'button',onclick:muat},ico('i-ref'),'Coba lagi'):null,' ',el('button',{class:'btn',type:'button',onclick:()=>tampil('atur')},ico('i-gear'),'Buka Sambungan'))));
     return;
   }
@@ -818,14 +819,14 @@ function bukaUbah(id,awalUbah){
   const tg=el('input',{class:'fld',type:'date',name:'tenggat',value:d.tenggat||''});
   const pr=selek([['','-']].concat(PRI.map(p=>[p,p])),d.prioritas,{name:'prioritas'});
   const ct=el('textarea',{class:'fld',name:'catatan',rows:'2',maxlength:'2000'},d.catatan||'');
-  [['isi',isi],['status',st],['pic',pic],['tenggat',tg],['prioritas',pr],['catatan',ct]].forEach(([k,f])=>{if(!boleh.includes(k)||(k==='pic'&&SAYA.peran!=='Sekretaris'))f.disabled=true});
+  [['isi',isi],['status',st],['pic',pic],['tenggat',tg],['prioritas',pr],['catatan',ct]].forEach(([k,f])=>{if(!boleh.includes(k)||(k==='pic'&&!kelola(SAYA.peran)))f.disabled=true});
   bukaDialog('Ubah '+d.id,[
     el('p',{class:'hint'},'Rapat: '+[d.judul,fmtTgl(d.tglRapat)].filter(Boolean).join(', ')),
     el('label',null,'Keputusan / tindak lanjut',isi),
     el('div',{class:'g2f'},el('label',null,'Status',st),el('label',null,'PIC',pic)),
     el('div',{class:'g2f'},el('label',null,'Tenggat',tg),el('label',null,'Prioritas',pr)),
     el('label',null,'Catatan',ct),
-    boleh.includes('isi')&&!boleh.includes('pic')?el('p',{class:'hak'},'PIC hanya bisa dipindah oleh Sekretaris.'):boleh.length<6?el('p',{class:'hak'},'Peran '+SAYA.peran+' hanya bisa mengubah: '+boleh.map(k=>({isi:'isi',pic:'PIC',tenggat:'tenggat',status:'status',prioritas:'prioritas',catatan:'catatan'})[k]).join(', ')+'.'):null,
+    boleh.includes('isi')&&!boleh.includes('pic')?el('p',{class:'hak'},'PIC hanya bisa dipindah oleh Sekretaris atau Admin.'):boleh.length<6?el('p',{class:'hak'},'Peran '+SAYA.peran+' hanya bisa mengubah: '+boleh.map(k=>({isi:'isi',pic:'PIC',tenggat:'tenggat',status:'status',prioritas:'prioritas',catatan:'catatan'})[k]).join(', ')+'.'):null,
     pilihNama()],'Simpan perubahan',async()=>{
       const baru={isi:isi.value.trim(),status:st.value,pic:pic.value,tenggat:tg.value,prioritas:pr.value,catatan:ct.value.trim()};
       if(!baru.isi)throw new Error('Isi keputusan tidak boleh kosong.');
@@ -850,7 +851,7 @@ function bukaTambah(awal){
   const sinkR=()=>{baruBox.hidden=pilR.value!=='@baru'};pilR.onchange=sinkR;sinkR();
   if(!bisaTambah()){say('Peran Anda tidak bisa menambah keputusan.');return}
   const rows=el('div',{style:'display:grid;gap:10px'});
-  const kasub=SAYA.peran!=='Sekretaris';
+  const kasub=!kelola(SAYA.peran);
   const picOps=kasub?[[SAYA.subbag,SAYA.subbag]]:[['','Belum ditentukan']].concat(daftarPicDash().map(p=>[p,p]));
   const tambahBaris=v=>{
     v=v&&typeof v==='object'&&!v.type?v:{};
@@ -987,7 +988,7 @@ function renderList(){
   $('cnt').textContent='';
   $('cnt').append(...[aktifF?el('b',null,'Filter aktif: '+a.length+' dari '+DATA.keputusan.length+' keputusan. '):a.length+' keputusan. ',
     aktifF?el('button',{class:'btn clr',type:'button',onclick:()=>{Object.assign(LF,{q:'',s:'',p:''});syncLF();renderList()}},'× Hapus filter'):null,
-    aktifF?' ':(SAYA?(SAYA.peran==='Sekretaris'?'Anda bisa mengubah semua keputusan. ':SAYA.peran==='Pimpinan'?'Anda bisa memberi catatan dan prioritas. ':'Anda bisa mengubah keputusan '+(SAYA.subbag||'subbag Anda')+' dan Semua Subbag. '):''),
+    aktifF?' ':(SAYA?(kelola(SAYA.peran)?'Anda bisa mengubah semua keputusan. ':SAYA.peran==='Pimpinan'?'Anda bisa memberi catatan dan prioritas. ':'Anda bisa mengubah keputusan '+(SAYA.subbag||'subbag Anda')+' dan Semua Subbag. '):''),
     DATA.sheetUrl?el('a',{href:DATA.sheetUrl,target:'_blank',rel:'noopener'},'Buka Sheet'):null].filter(x=>x!=null));
   const frag=document.createDocumentFragment();
   a.slice(0,500).forEach(d=>{
@@ -1184,10 +1185,10 @@ function renderLog(){
       x.oleh?el('div',{class:'ch'},'oleh '+x.oleh):null))));
 }
 
-// ---- kelola akun (Sekretaris) ----
+// ---- kelola akun (Sekretaris dan Admin) ----
 let AKUN=[];
 async function muatAkun(){
-  if(!SAYA||SAYA.peran!=='Sekretaris')return;
+  if(!SAYA||!kelola(SAYA.peran))return;
   $('aCnt').textContent='Memuat akun…';
   try{const j=await kirimSheet({aksi:'akunDaftar'});AKUN=j.akun||[];renderAkun()}catch(e){$('aCnt').textContent=e.message||String(e)}
 }
@@ -1205,7 +1206,7 @@ function renderAkun(){
       x.username!==SAYA.username?el('button',{class:'btn qk',type:'button',onclick:()=>resetSandi(x)},x.adaSandi?'Atur ulang sandi':'Buat sandi'):null)))));
   T.append(tb);
 }
-const PERAN_URUT=['Sekretaris','Kasubbag','Staf','Pimpinan'];
+const PERAN_URUT=['Admin','Sekretaris','Kasubbag','Staf','Pimpinan'];
 function tampilSandi(judul,nama,user,sandi){
   bukaDialog(judul,[el('p',null,'Sandi sementara untuk ',el('b',null,nama),' ('+user+'):'),el('p',{class:'sandi'},sandi),
     el('p',{class:'hint'},'Catat atau salin sekarang. Sandi ini tidak bisa dilihat lagi dan wajib diganti saat masuk pertama. Sampaikan langsung ke yang bersangkutan.')],
@@ -1216,17 +1217,19 @@ function bukaAkun(x){
   const pics=daftarPicDash().filter(p=>p!==(DATA&&DATA.picSemua||'Semua Subbag')&&p!=='Lainnya');
   const u=el('input',{class:'fld',type:'text',value:x.username,inputmode:'numeric',autocomplete:'off',spellcheck:'false',placeholder:'NIP (18 digit) atau akun jabatan',disabled:!baru});
   const n=el('input',{class:'fld',type:'text',value:x.nama,maxlength:'100'});
-  const pr=selek(PERAN_URUT.map(p=>[p,p]),x.peran),sb=selek([['','-']].concat(pics.map(p=>[p,p])),x.subbag);
+  const diri=!baru&&x.username===SAYA.username;
+  const pr=selek(PERAN_URUT.filter(p=>!diri||kelola(p)).map(p=>[p,p]),x.peran),sb=selek([['','-']].concat(pics.map(p=>[p,p])),x.subbag);
   const ak=el('input',{type:'checkbox',checked:x.aktif});
-  const sink=()=>{sb.disabled=pr.value==='Sekretaris'||pr.value==='Pimpinan';if(sb.disabled)sb.value=''};pr.onchange=sink;sink();
-  if(!baru&&x.username===SAYA.username){pr.disabled=true;ak.disabled=true}
+  const sink=()=>{sb.disabled=kelola(pr.value)||pr.value==='Pimpinan';if(sb.disabled)sb.value=''};pr.onchange=sink;sink();
+  if(diri)ak.disabled=true;
   bukaDialog(baru?'Tambah akun':'Ubah akun '+x.username,[
     el('label',null,'Username',u),el('label',null,'Nama (sama dengan yang dipakai di tanda baca)',n),
     el('div',{class:'g2f'},el('label',null,'Peran',pr),el('label',null,'Subbag (Staf dan Kasubbag)',sb)),
     el('label',{style:'display:flex;gap:8px;align-items:center'},ak,'Akun aktif (nonaktif = tidak bisa masuk, sesi langsung berakhir)'),
-    el('p',{class:'hak'},'Semua akun bisa melihat semua keputusan. Staf dan Kasubbag: ubah dan tambah keputusan subbagnya, serta ubah keputusan Semua Subbag. Sekretaris: semua, termasuk memindah PIC dan kelola akun. Pimpinan: beri catatan dan prioritas.')],
+    el('p',{class:'hak'},'Semua akun bisa melihat semua keputusan. Staf dan Kasubbag: ubah dan tambah keputusan subbagnya, serta ubah keputusan Semua Subbag. Sekretaris dan Admin: semua, termasuk memindah PIC dan kelola akun. Pimpinan: beri catatan dan prioritas.')],
     baru?'Buat akun':'Simpan',async()=>{
       const j=await kirimSheet({aksi:'akunSimpan',baru,akun:{username:u.value,nama:n.value,peran:pr.value,subbag:sb.value,aktif:ak.checked}});
+      if(diri){SAYA.nama=n.value.trim();SAYA.peran=pr.value;simpanSesi(cfg().token,SAYA);aturTampilanPeran()}
       await muatAkun();
       if(j.sandi)return ()=>tampilSandi('Akun dibuat',n.value.trim(),j.username,j.sandi);
       toast('✓ Akun '+j.username+' disimpan.');

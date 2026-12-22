@@ -81,7 +81,7 @@ Menekan Kirim dua kali aman: kiriman yang sama tidak akan tercatat dobel. Bila i
 Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pengaturan → Decision Tracker → Buka dashboard**). Alamatnya juga bisa dibuka langsung: `https://kpuhstrendatin.github.io/notularapat/dashboard.html`.
 
 - Sejak versi 29 setiap orang **masuk dengan akun sendiri** (bagian 8a). Kode rahasia tidak lagi dipakai di dashboard; kode tetap dipakai aplikasi Notula untuk mengirim keputusan.
-- Dashboard perlu tahu alamat Web app. Di browser yang sudah diisi URL di aplikasi Notula, alamat dipakai otomatis. Pegawai lain cukup membuka **tautan dari Sekretaris** (menu Akun → *Salin tautan untuk pegawai*).
+- Dashboard perlu tahu alamat Web app. Di browser yang sudah diisi URL di aplikasi Notula, alamat dipakai otomatis. Pegawai lain cukup membuka **tautan dari Admin** (menu Akun → *Salin tautan untuk pegawai*).
 - Isinya: ringkasan hari ini (terlambat, jatuh tempo 3 hari, tanpa PIC), kartu angka per status, progres per subbag dan per notula, tenggat 7 hari, daftar keputusan yang bisa dicari dan disaring, serta 100 riwayat perubahan terbaru.
 - Dashboard bisa mengubah dan menambah keputusan (bagian 9a) serta mencatat tanda *Sudah saya baca* (bagian 9). Ubah juga bisa langsung di Sheet: ubah status, PIC, dan tenggat langsung di Sheet, lalu tekan **Muat ulang**. Data dimuat ulang otomatis tiap 5 menit selama halaman terbuka.
 - Setiap akun yang aktif bisa membaca **semua** keputusan. Yang boleh diubah tergantung peran (bagian 8a).
@@ -93,23 +93,24 @@ Buka **Dashboard Tracker** dari aplikasi Notula (bagian Foto & Unduh, atau **Pen
 | Peran | Username | Boleh |
 |---|---|---|
 | Staf dan Kasubbag (hak sama) | NIP | Lihat semua, tanda *Sudah saya baca*. **Ubah** keputusan subbagnya dan keputusan *Semua Subbag* (isi, status, tenggat, prioritas, catatan). **Tambah/impor** keputusan untuk subbagnya. PIC tidak bisa dipindah. |
-| Sekretaris | NIP | Ubah semua keputusan semua subbag, termasuk memindah PIC; laporan; menu **Akun**. |
+| Sekretaris dan Admin (hak sama) | NIP | Ubah semua keputusan semua subbag, termasuk memindah PIC; laporan; menu **Akun**. |
 | Pimpinan (komisioner) | Akun jabatan: `ketua`, `div.teknis`, `div.hukum`, `div.sosdiklih`, `div.rendatin` | Lihat semua, laporan, tanda baca, memberi **catatan/arahan dan prioritas** pada keputusan mana pun. |
 
-Semua akun bisa **melihat** semua keputusan; yang bisa **mengubah** hanya subbag yang berkaitan (ditambah Sekretaris, dan catatan Pimpinan). Pimpinan tidak dihitung dalam daftar "X dari Y pegawai sudah membaca".
+Semua akun bisa **melihat** semua keputusan; yang bisa **mengubah** hanya subbag yang berkaitan (ditambah Sekretaris dan Admin, serta catatan Pimpinan). Pimpinan tidak dihitung dalam daftar "X dari Y pegawai sudah membaca".
 
 **Memasang (sekali, oleh pemilik Sheet)**
 
 1. Tempel ulang seluruh `tracker/Code.gs`, simpan.
 2. Jalankan **Decision Tracker → Siapkan Sheet**. Lembar baru **Akun** dibuat dan dilindungi. Pertama kali dibuat, lembar diisi nama dari Pengaturan kolom J (peran Staf, username kosong) dan lima akun jabatan pimpinan.
 3. Di lembar Akun, isi kolom **Username** dengan NIP (tanpa spasi; kolom sudah berformat teks agar 18 digit tidak berubah jadi angka), pilih **Peran** dan **Subbag**. Untuk akun jabatan, ganti nama di kolom Nama bila perlu.
-4. Pilih baris akun Sekretaris, lalu jalankan **Decision Tracker → Buat sandi sementara (baris terpilih di lembar Akun)**. Sandi tampil sekali; catat.
+4. Pilih baris akun Admin atau Sekretaris, lalu jalankan **Decision Tracker → Buat sandi sementara (baris terpilih di lembar Akun)**. Sandi tampil sekali; catat.
 5. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. URL tetap sama.
-6. Buka dashboard, masuk sebagai Sekretaris, ganti sandi sementara. Selanjutnya akun lain dibuat dan diatur ulang dari menu **Akun** di dashboard.
+6. Buka dashboard, masuk sebagai Admin atau Sekretaris, ganti sandi sementara. Selanjutnya akun lain dibuat dan diatur ulang dari menu **Akun** di dashboard.
 
 **Sehari-hari**
 
-- **Akun baru / lupa sandi:** Sekretaris menekan **Tambah akun** atau **Atur ulang sandi**. Sandi sementara tampil sekali; sampaikan langsung ke orangnya, jangan lewat grup. Saat masuk pertama, sandi wajib diganti (min. 8 karakter, tidak memuat NIP).
+- **Peran Admin (sejak v31):** Sheet yang sudah terpasang perlu Code.gs baru, **Siapkan Sheet** sekali (agar pilihan Admin diterima di kolom Peran), lalu New version. Setelah itu peran diganti dari menu Akun → *Ubah*.
+- **Akun baru / lupa sandi:** Admin menekan **Tambah akun** atau **Atur ulang sandi**. Sandi sementara tampil sekali; sampaikan langsung ke orangnya, jangan lewat grup. Saat masuk pertama, sandi wajib diganti (min. 8 karakter, tidak memuat NIP).
 - **Pegawai pindah atau berhenti:** ubah Subbag, atau hilangkan centang *Akun aktif*. Sesinya langsung berakhir.
 - **Tautan untuk pegawai:** menu Akun → *Salin tautan untuk pegawai*. Isinya hanya alamat Web app, tanpa sandi; tanpa akun tautan ini tidak membuka data.
 - **Keluar / ganti sandi:** tekan nama Anda di kanan atas. Sesi berlaku 30 hari per perangkat.
@@ -148,7 +149,7 @@ Untuk memasukkan keputusan rapat lama atau SK yang dibuat sebelum aplikasi dipak
 
 Keputusan yang PIC-nya **Semua Subbag** tampil di dashboard dalam kotak merah **Perhatian Bersama**, selama statusnya belum *Selesai* dan tenggatnya belum lewat (tanpa tenggat tetap tampil).
 
-1. Daftar pegawai diambil dari akun aktif berperan Staf, Kasubbag, dan Sekretaris di lembar **Akun**. (Sebelum lembar Akun diisi, dipakai lembar Pengaturan kolom J.) Daftar ini tidak disimpan di GitHub.
+1. Daftar pegawai diambil dari akun aktif berperan Staf, Kasubbag, Sekretaris, dan Admin di lembar **Akun**. (Sebelum lembar Akun diisi, dipakai lembar Pengaturan kolom J.) Daftar ini tidak disimpan di GitHub.
 2. Saat mengirim dari Notula, pilih PIC **Semua Subbag** untuk keputusan yang harus diketahui semua pegawai. Bisa juga diubah langsung di kolom PIC Sheet.
 3. Di dashboard, pegawai yang sudah masuk membaca pesannya, lalu menekan **Sudah saya baca**. Tanda tercatat sekali per nama di lembar **Tanda Baca** (dilindungi: hanya pemilik yang boleh mengubah).
 4. Tiap pesan menampilkan "X dari Y pegawai sudah membaca" dan daftar siapa yang sudah dan belum.
@@ -187,8 +188,8 @@ Tanda baca tercatat atas nama akun yang masuk, jadi tidak bisa lagi menandai ata
 | Code.gs di Sheet belum mendukung Perhatian Bersama. | Tempel ulang Code.gs, jalankan Siapkan Sheet, lalu buat *New version* (lihat bagian 9). |
 | Kolom "…" tidak boleh diubah dari dashboard. | Hanya isi, Status, PIC, Tenggat, Prioritas, dan Catatan yang bisa diubah dari dashboard. Kolom lain diubah di Sheet. |
 | Nama tidak ada di daftar pegawai. | Buat akunnya di menu Akun (atau lembar Akun), lalu muat ulang dashboard. |
-| Username atau sandi salah. | Periksa NIP tanpa spasi. Lupa sandi: minta Sekretaris menekan **Atur ulang sandi**. |
-| Terlalu banyak sandi salah. | Tunggu 15 menit, atau minta Sekretaris mengatur ulang sandi. |
+| Username atau sandi salah. | Periksa NIP tanpa spasi. Lupa sandi: minta Admin menekan **Atur ulang sandi**. |
+| Terlalu banyak sandi salah. | Tunggu 15 menit, atau minta Admin mengatur ulang sandi. |
 | Sesi berakhir. Silakan masuk lagi. | Sesi lewat 30 hari, sandi diatur ulang, atau akun dinonaktifkan. Masuk lagi. |
 | Code.gs di Sheet belum versi login. | Tempel ulang Code.gs, jalankan Siapkan Sheet, buat *New version* (bagian 8a). |
 | Code.gs di Sheet belum versi dashboard. | Perbarui Code.gs dan buat *New version* (lihat bagian 8). |

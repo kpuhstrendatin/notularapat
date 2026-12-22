@@ -558,3 +558,20 @@ test('kelola akun: hanya Sekretaris; akun baru dan atur ulang sandi memberi sand
   assert.ok(post(m, { aksi: 'akunSimpan', token: ts, akun: { username: 'ketua', nama: 'Ketua Contoh', peran: 'Pimpinan', subbag: '', aktif: false } }).ok);
   assert.match(post(m, { aksi: 'daftar', token: tk }).galat, /Sesi berakhir/);
 });
+
+test('peran Admin: hak sama dengan Sekretaris; Sekretaris bisa menjadikan dirinya Admin', () => {
+  const { m, lembar } = siapDenganKeputusan();
+  const u = '100000000000000003';
+  const t = masuk(m, u, 'sandi-sekre-01').token;
+  const r = post(m, { aksi: 'akunSimpan', token: t, akun: { username: u, nama: 'Sekretaris Contoh', peran: 'Admin', subbag: '' } });
+  assert.ok(r.ok, r.galat);
+  assert.strictEqual(lembar.Akun.data.find((b) => b[0] === u)[2], 'Admin');
+  const d = post(m, { aksi: 'daftar', token: t });
+  assert.strictEqual(d.saya.peran, 'Admin');
+  assert.ok(d.pegawai.includes('Sekretaris Contoh'));
+  assert.ok(post(m, { aksi: 'ubah', token: t, id: 'KPT-2026-0003', perubahan: { status: 'Berjalan', pic: SUB_B } }).ok);
+  assert.ok(post(m, Object.assign(kiriman({ idKiriman: 'tambah-0000-0011', keputusan: [{ keputusan: 'Baru', pic: SUB_B }] }), { aksi: 'tambah', token: t, kode: undefined })).ok);
+  assert.ok(post(m, { aksi: 'akunDaftar', token: t }).ok);
+  assert.ok(post(m, { aksi: 'akunReset', token: t, username: '100000000000000001' }).ok);
+  assert.match(post(m, { aksi: 'akunSimpan', token: t, akun: { username: u, nama: 'Sekretaris Contoh', peran: 'Staf', subbag: SUB_A } }).galat, /akun sendiri/);
+});
