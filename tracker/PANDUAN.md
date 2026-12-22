@@ -133,17 +133,18 @@ Semua akun bisa **melihat** semua keputusan; yang bisa **mengubah** hanya subbag
 - **Unduh Excel** mengunduh daftar keputusan periode itu (berkas .csv yang langsung terbuka berkolom di Excel).
 - Periode dihitung dari **tanggal rapat**. Status *terlambat* dihitung terhadap tanggal hari laporan dibuat.
 
-## 9c. Impor keputusan dari teks notula
+## 9c. Unggah notula dan pilih keputusan (v34)
 
-Untuk memasukkan keputusan rapat lama atau SK yang dibuat sebelum aplikasi dipakai.
+1. Di **Daftar Keputusan**, tekan **Tambah keputusan**, lalu kotak **Unggah notula (.docx atau .pdf)**. Untuk menempel teks, pakai **Impor notula**.
+2. Gemini memilah calon keputusan, PIC, tenggat, dan kutipan dasarnya. PIC dan tenggat hanya diisi bila tertulis di notula.
+3. Di dialog **Pilih keputusan yang dimasukkan**, centang yang benar dan perbaiki bila perlu. Periksa judul dan tanggal rapat.
+4. Tekan **Masukkan … keputusan**. Yang tidak dicentang tidak disimpan.
 
-1. Di **Daftar Keputusan**, tekan **Impor dari teks**.
-2. Tempel teks notula atau kesepakatan. Isi **Tanggal rapat** bila tanggal tidak tertulis di teks.
-3. Tekan **Pisahkan dengan Gemini**. Gemini memisahkan keputusan, PIC, tenggat, dan kutipan dasarnya. PIC dan tenggat hanya diisi bila tertulis di teks; nilai yang tidak sah dikosongkan.
-4. Hasilnya muncul di dialog **Periksa hasil impor**. Perbaiki, hapus baris yang bukan keputusan, pilih nama Anda, lalu **Simpan ke Sheet**.
-
-- Gemini memakai API key yang sama dengan aplikasi Notula di browser itu. Teks dikirim langsung dari browser ke Google Gemini, tidak lewat Sheet. Jangan menempel data pemilih, data pribadi, atau informasi rahasia.
-- Tanpa API key (atau bila Gemini gagal), pakai **Per baris saja**: setiap baris atau butir bernomor menjadi satu keputusan untuk dirapikan sendiri.
+- Calon **tidak dicentang** dan bertanda kuning bila: mirip keputusan yang sudah ada di Tracker, kutipannya tidak ditemukan di notula (khusus .docx dan teks), atau (akun Staf/Kasubbag) PIC-nya bukan subbag sendiri.
+- Kutipan dari PDF tidak bisa dicocokkan otomatis. Bandingkan dengan aslinya.
+- Gemini memakai API key aplikasi Notula di browser itu. Teks (.docx) atau berkas PDF dikirim langsung dari browser ke Google Gemini. Berkasnya tidak disimpan di Sheet. Jangan mengunggah data pemilih, data pribadi, atau informasi rahasia.
+- Tanpa API key: hanya .docx dan teks, dipilah dengan aturan sederhana (butir di bawah *Kesimpulan/Keputusan*, atau kalimat berisi "agar", "segera", "paling lambat").
+- Batas berkas 14 MB. Format .doc lama harus disimpan ulang sebagai .docx atau PDF.
 
 ## 9. Perhatian Bersama (wajib dibaca seluruh pegawai)
 
@@ -226,6 +227,7 @@ Alamat bisa diubah kapan saja di kolom M tanpa mengaktifkan ulang. Untuk berhent
 - Laporan dan Impor diuji di Chromium dengan data contoh: pratinjau desktop dan HP, PDF A4 (kop, tabel, tanda tangan), berkas Excel, alur Impor dengan jawaban Gemini tiruan dan tanpa kunci.
 - Peran Admin (v31) dipasang di Sheet kantor (22 Des 2026, Web app versi 6) dan berfungsi di Chrome Mac.
 - Login v29 dipasang di Sheet kantor (22 Des 2026, Web app versi 5): `Siapkan Sheet` membuat lembar Akun, NIP diisi sebagai teks, sandi sementara Sekretaris dibuat lewat menu, lalu masuk dan ganti sandi di dashboard live berhasil (Chrome Mac). Masuk dari HP juga berhasil (dilaporkan pengguna, 22 Des 2026). Bila menu sandi belum dijalankan, kolom Hash Sandi kosong dan tidak ada sandi yang bisa dipakai.
+- Unggah notula (v34) diuji di Chromium dengan berkas contoh .docx dan .pdf, jawaban Gemini tiruan, dan Code.gs lokal. **Belum diuji** dengan Gemini sungguhan, di Safari, dan di HP sungguhan.
 - **Belum diuji:** login dan menu Akun di Windows, rincian jenis HP/browser yang sudah dipakai, akun Staf dan Pimpinan sungguhan, Safari (Mac/iPhone), Windows, Android, cetak PDF dari Safari, Impor dengan Gemini sungguhan, membuka berkas Excel di Microsoft Excel, antrean kirim ulang saat offline, dan pemicu `catatPerubahan` saat staf mengubah Status di Sheet.
 
 ### Daftar uji manual sebelum presentasi
@@ -236,6 +238,6 @@ Lakukan sekali di tiap perangkat yang akan dipakai (Safari Mac, iPhone/Android, 
 2. Daftar Keputusan → **Tambah keputusan** dengan PIC *Semua Subbag* → muncul di daftar dan di kotak Perhatian Bersama.
 3. **Sudah saya baca** → progres baca bertambah.
 4. **Ubah** → ganti Status dan Tenggat → Riwayat menampilkan nilai lama dan baru.
-5. **Impor dari teks** → tempel dua kalimat kesepakatan contoh → hasil muncul di dialog Periksa.
+5. **Tambah keputusan** → unggah notula contoh .docx, lalu .pdf → calon muncul dengan kotak centang.
 6. **Laporan** → Tahunan → **Cetak / Simpan PDF** → periksa PDF; **Unduh Excel** → buka di Excel.
 7. Di HP: dashboard tidak bergeser ke samping, dialog bisa digulir, tombol mudah ditekan.
