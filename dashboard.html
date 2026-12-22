@@ -209,7 +209,7 @@ dialog.dlg::backdrop{background:rgba(20,8,10,.55)}
 @media(max-width:640px){.toast{left:12px;right:12px;transform:none;justify-content:space-between}}
 @media print{.toast{display:none}}
 /* login dan akun (v29) */
-body.belum-masuk nav.tabs,body.belum-masuk #reload,body.belum-masuk #hchip,body.belum-masuk .note{display:none!important}
+body.belum-masuk #gKartu,body.belum-masuk nav.tabs,body.belum-masuk #reload,body.belum-masuk #hchip,body.belum-masuk .note{display:none!important}
 .login{max-width:420px;margin:24px auto;display:grid;gap:8px}
 .login h2{margin:0}.login label{font-size:.85rem;font-weight:600;color:var(--mut);margin-top:6px}
 .login .fld{width:100%;padding:11px 12px;color:var(--tx)}
@@ -452,6 +452,12 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
       <p class="note2"><b>Perubahan tercatat.</b> Ubah, tambah, dan tanda <i>Sudah saya baca</i> dicatat di Sheet atas nama akun Anda. Jangan memasukkan data pemilih, data pribadi pegawai, atau informasi rahasia. <button class="lnk" id="noteOn" type="button">Tampilkan lagi di atas</button></p>
       <p class="sub" style="margin-top:16px">Disimpan di browser ini saja. Cara membuat Sheet, akun, dan URL: <a href="https://github.com/kpuhstrendatin/notularapat/blob/main/tracker/PANDUAN.md" target="_blank" rel="noopener">Panduan Decision Tracker</a>.<br>Dashboard ini perlu Code.gs versi yang memuat dashboard. Bila muncul pesan "ID kiriman tidak sah", perbarui Code.gs di Apps Script lalu buat <i>New version</i> di Manage deployments.</p>
     </div>
+    <div class="card connect" id="gKartu" style="margin-top:16px" hidden>
+      <h2>Pemilah notula (Gemini)</h2>
+      <p class="sub">Dipakai saat mengunggah notula di <b>Tambah keputusan</b>. Key yang sama dipakai aplikasi Notula di browser ini, jadi cukup diisi sekali.</p>
+      <p class="msg" id="gStatus" role="status" aria-live="polite"></p>
+      <div class="act"><button class="btn p" id="gIsi" type="button">Isi API key</button><button class="btn" id="gHapus" type="button">Hapus key</button></div>
+    </div>
   </section>
   <p class="foot">Decision Tracker · KPU Kabupaten Hulu Sungai Tengah · data dari Google Sheet, tidak disimpan di server lain.</p>
 </main>
@@ -584,7 +590,7 @@ function tampil(v,opsi){
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.body.classList.toggle('on-lap',v==='laporan');
   if(v==='laporan')renderLap();
-  if(v==='atur'){$('cUrl').value=cfg().url}
+  if(v==='atur'){$('cUrl').value=cfg().url;gKartu()}
   if(v==='akun')muatAkun();
   if(opsi&&v==='daftar'){Object.assign(LF,{q:'',s:'',p:'',o:'tenggat'},opsi);syncLF();renderList()}
   if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
@@ -965,6 +971,37 @@ function pisahBaris(teks){
   return teks.split(/\r?\n/).map(s=>s.replace(/^\s*(?:[-*•–]|\(?[0-9]{1,3}[.)]|\(?[a-zA-Z][.)])\s+/,'').trim()).filter(s=>s.length>=12).slice(0,100)
     .map(s=>({keputusan:s.slice(0,2000),pic:'',tenggat:'',prioritas:'',kutipan:''}));
 }
+// ---- API key Gemini (localStorage gkey, dipakai bersama aplikasi Notula) ----
+const adaKunci=()=>!!L('gkey','').trim();
+function gKartu(){
+  const ada=adaKunci();$('gKartu').hidden=!bisaTambah();
+  $('gStatus').textContent=ada?'✓ API key sudah terisi di browser ini.':'API key belum diisi di browser ini.';
+  $('gIsi').textContent=ada?'Ganti API key':'Isi API key';$('gHapus').hidden=!ada;
+}
+/** Tes ringan: meminta daftar model, tidak memakai kuota pembuatan teks. 'ok' | 'tunda'; key ditolak = galat. */
+async function tesKunci(key){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);let r;
+  try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{signal:ctl.signal,headers:{'x-goog-api-key':key}})}catch(e){return'tunda'}finally{clearTimeout(to)}
+  if(r.ok)return'ok';
+  if([400,401,403].includes(r.status))throw new Error('Google menolak API key ini. Salin ulang seluruhnya dari Google AI Studio, tanpa spasi.');
+  return'tunda';
+}
+function bukaKunci(selesai){
+  const k=el('input',{class:'fld',type:'password',autocomplete:'off',spellcheck:'false',autocapitalize:'off',placeholder:'Tempel API key di sini'});
+  const lihat=el('button',{class:'lnk',type:'button',onclick:()=>{const t=k.type==='password';k.type=t?'text':'password';lihat.textContent=t?'Tutup':'Lihat'}},'Lihat');
+  bukaDialog('API key Gemini',[
+    el('p',{class:'hint'},'1. Buka ',el('a',{href:'https://aistudio.google.com/apikey',target:'_blank',rel:'noopener'},'Google AI Studio'),', masuk dengan akun Google, lalu buat dan salin API key.'),
+    el('p',{class:'hint'},'2. Tempel di bawah ini, lalu tekan Simpan.'),
+    el('label',null,'API key',el('span',{class:'pw'},k,lihat)),
+    el('p',{class:'hint'},'Disimpan di browser ini saja, tidak dikirim ke Sheet. Jangan membagikannya. Di komputer yang dipakai bersama, hapus lagi setelah selesai.')
+  ],'Simpan',async()=>{
+    const v=k.value.trim();if(!v)throw new Error('Tempel API key dulu.');if(/\s/.test(v)||v.length<20)throw new Error('API key belum lengkap atau berisi spasi.');
+    const h=await tesKunci(v);S('gkey',v);if(L('gkey','')!==v)throw new Error('Browser ini tidak mengizinkan penyimpanan. Matikan mode penyamaran lalu coba lagi.');
+    gKartu();toast(h==='ok'?'✓ API key berfungsi dan tersimpan.':'API key tersimpan, tetapi belum bisa dites. Periksa internet Anda.');if(selesai)selesai();
+  },{tanpaNama:true,sibuk:'Memeriksa…'});
+}
+$('gIsi').onclick=()=>bukaKunci();
+$('gHapus').onclick=()=>{try{localStorage.removeItem('gkey')}catch(e){}gKartu();toast('API key dihapus dari browser ini.')};
 // ---- baca berkas notula (.docx dibuka di browser; .pdf dikirim utuh ke Gemini) ----
 const MAKS_BERKAS=14*1024*1024,MAKS_TEKS_IMPOR=120000;
 async function isiZip(buf,nama){
@@ -1059,14 +1096,14 @@ function tglTeks(t){
 async function pilahNotula({teks,lampiran},tanggal){
   const ada=!!L('gkey','').trim();let hasil,cat='';
   if(!ada){
-    if(lampiran)throw new Error('PDF perlu API key Gemini. Isi di aplikasi Notula (Pengaturan) pada browser ini, atau unggah versi .docx.');
+    if(lampiran)throw new Error('PDF perlu API key Gemini. Tekan Isi API key, atau unggah versi .docx.');
     hasil={rapat:{judul:'',tanggal:tanggal||tglTeks(teks),jenis:''},items:pilahLokal(teks)};
     if(!hasil.items.length)throw new Error('Tidak ada kalimat yang bisa dijadikan calon keputusan.');
     cat=hasil.items.length+' calon ditemukan tanpa Gemini, jadi pemilahannya kasar. Centang yang benar-benar keputusan, lalu isi PIC dan tenggat.';
     tandaiCalon(hasil,null);
   }else{
     const potong=teks!=null&&teks.length>MAKS_TEKS_IMPOR,isi=potong?teks.slice(0,MAKS_TEKS_IMPOR):teks;
-    let j;try{j=await geminiJson(promptImpor(lampiran?null:isi,tanggal),lampiran)}catch(e){throw new Error('Gemini gagal: '+(e.message||e))}
+    let j;try{j=await geminiJson(promptImpor(lampiran?null:isi,tanggal),lampiran)}catch(e){throw new Error('Gemini gagal: '+([400,401,403].includes(e.status)?'API key ditolak Google. Ganti di menu Sambungan.':(e.message||e)))}
     hasil=rapikanImpor(j);if(!hasil.rapat.tanggal&&tanggal)hasil.rapat.tanggal=tanggal;
     if(!hasil.items.length)throw new Error('Gemini tidak menemukan keputusan di notula ini.');
     tandaiCalon(hasil,lampiran?null:teks);
@@ -1078,7 +1115,7 @@ async function pilahNotula({teks,lampiran},tanggal){
   return {hasil,cat};
 }
 function kotakUnggah(ambil,selesai){
-  const ada=!!L('gkey','').trim(),ik=ico('i-doc'),jd=el('b',null,'Unggah notula (.docx atau .pdf)'),kt=el('small',null,ada?'Calon keputusan dipilah otomatis, Anda tinggal mencentang.':'Tanpa API key Gemini di browser ini, hanya .docx dan pemilahannya kasar.');
+  const ada=!!L('gkey','').trim(),ik=ico('i-doc'),jd=el('b',null,'Unggah notula (.docx atau .pdf)'),kt=el('small',null,ada?'Calon keputusan dipilah otomatis, Anda tinggal mencentang.':'API key Gemini belum diisi: hanya .docx, dan pemilahannya kasar.');
   const inp=el('input',{type:'file','aria-label':'Unggah notula .docx atau .pdf',accept:'.docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   const kotak=el('label',{class:'unggah'},ik,el('span',null,jd,kt),inp),err=el('p',{class:'err',role:'alert'});
   const jalan=async f=>{
@@ -1091,7 +1128,8 @@ function kotakUnggah(ambil,selesai){
   inp.onchange=()=>jalan(inp.files[0]);
   kotak.addEventListener('dragover',e=>{e.preventDefault();kotak.classList.add('seret')});kotak.addEventListener('dragleave',()=>kotak.classList.remove('seret'));
   kotak.addEventListener('drop',e=>{e.preventDefault();kotak.classList.remove('seret');jalan(e.dataTransfer.files[0])});
-  return el('div',{style:'display:grid;gap:8px'},kotak,err,el('p',{class:'hint'},(ada?'Isi notula dikirim langsung dari browser ini ke Google Gemini memakai API key Anda. ':'Notula hanya dibaca di browser ini. ')+'Berkasnya tidak disimpan di Sheet. Jangan mengunggah data pemilih atau informasi rahasia.'));
+  const luar=el('div',{style:'display:grid;gap:8px'},kotak,err,ada?null:el('p',{style:'margin:0'},el('button',{class:'btn',type:'button',onclick:()=>bukaKunci(()=>luar.replaceWith(kotakUnggah(ambil,selesai)))},'Isi API key Gemini')),el('p',{class:'hint'},(ada?'Isi notula dikirim langsung dari browser ini ke Google Gemini memakai API key Anda. ':'Notula hanya dibaca di browser ini. ')+'Berkasnya tidak disimpan di Sheet. Jangan mengunggah data pemilih atau informasi rahasia.'));
+  return luar;
 }
 function bukaImpor(){
   if(!DATA){say('Data belum dimuat.');return}

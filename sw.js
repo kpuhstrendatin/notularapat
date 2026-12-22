@@ -1,4 +1,4 @@
-const C='notula-v20';
+const C='notula-v21';
 const A=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./dashboard.html'];
 // Lewati cache HTTP browser (GitHub Pages: 10 menit) supaya versi baru langsung terpakai.
 const segar=u=>new Request(u,{cache:'reload'});

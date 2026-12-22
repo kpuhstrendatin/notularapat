@@ -142,7 +142,7 @@ Semua akun bisa **melihat** semua keputusan; yang bisa **mengubah** hanya subbag
 
 - Calon **tidak dicentang** dan bertanda kuning bila: mirip keputusan yang sudah ada di Tracker, kutipannya tidak ditemukan di notula (khusus .docx dan teks), atau (akun Staf/Kasubbag) PIC-nya bukan subbag sendiri.
 - Kutipan dari PDF tidak bisa dicocokkan otomatis. Bandingkan dengan aslinya.
-- Gemini memakai API key aplikasi Notula di browser itu. Teks (.docx) atau berkas PDF dikirim langsung dari browser ke Google Gemini. Berkasnya tidak disimpan di Sheet. Jangan mengunggah data pemilih, data pribadi, atau informasi rahasia.
+- API key Gemini diisi di dashboard: **Sambungan → Isi API key** (atau tombol yang sama di kotak unggah). Key diperiksa ke Google saat disimpan, tersimpan di browser itu saja, dan dipakai bersama aplikasi Notula. Di komputer bersama, tekan **Hapus key** setelah selesai. Teks (.docx) atau berkas PDF dikirim langsung dari browser ke Google Gemini. Berkasnya tidak disimpan di Sheet. Jangan mengunggah data pemilih, data pribadi, atau informasi rahasia.
 - Tanpa API key: hanya .docx dan teks, dipilah dengan aturan sederhana (butir di bawah *Kesimpulan/Keputusan*, atau kalimat berisi "agar", "segera", "paling lambat").
 - Batas berkas 14 MB. Format .doc lama harus disimpan ulang sebagai .docx atau PDF.
 
