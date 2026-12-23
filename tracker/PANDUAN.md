@@ -110,6 +110,7 @@ Semua akun bisa **melihat** semua keputusan; yang bisa **mengubah** hanya subbag
 **Sehari-hari**
 
 - **Peran Admin (sejak v31):** Sheet yang sudah terpasang perlu Code.gs baru, **Siapkan Sheet** sekali (agar pilihan Admin diterima di kolom Peran), lalu New version. Setelah itu peran diganti dari menu Akun → *Ubah*.
+- **Sandi untuk semua (v36):** di menu **Akun**, tekan **Sandi untuk semua** → **Buat … sandi** → **Cetak slip**. Hanya akun aktif yang belum punya sandi yang diproses (bisa ditambah yang masih memakai sandi sementara); sandi pribadi tidak pernah diubah. Sandi hanya ada di halaman itu sampai ditutup. Bagikan slip langsung ke orangnya, dan hapus berkas PDF-nya bila ada. Saat masuk bersama-sama dalam rapat, lakukan bergantian per subbag: Apps Script memproses permintaan satu per satu.
 - **Akun baru / lupa sandi:** Admin menekan **Tambah akun** atau **Atur ulang sandi**. Sandi sementara tampil sekali; sampaikan langsung ke orangnya, jangan lewat grup. Saat masuk pertama, sandi wajib diganti (min. 8 karakter, tidak memuat NIP).
 - **Pegawai pindah atau berhenti:** ubah Subbag, atau hilangkan centang *Akun aktif*. Sesinya langsung berakhir.
 - **Tautan untuk pegawai:** menu Akun → *Salin tautan untuk pegawai*. Isinya hanya alamat Web app, tanpa sandi; tanpa akun tautan ini tidak membuka data.

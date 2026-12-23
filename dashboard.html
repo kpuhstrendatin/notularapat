@@ -284,6 +284,19 @@ button.hchip{cursor:pointer;font-family:inherit}button.hchip:hover{background:rg
   .lap .tw{overflow:visible}.lap tr,.lap .box,.lap .ttd{break-inside:avoid}.lap thead{display:table-header-group}.lap h3{break-after:avoid}
   .lap,.lap *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* Slip sandi */
+#slip{display:none}
+@media print{
+  body.on-slip{background:#fff!important;padding:0!important}
+  body.on-slip>*:not(#slip){display:none!important}
+  body.on-slip #slip{display:grid;grid-template-columns:1fr 1fr;color:#111;font-size:9.5pt;line-height:1.4}
+  #slip .sl{border:1px dashed #999;padding:3.5mm 5mm;break-inside:avoid}
+  #slip .sl h4{margin:0 0 2mm;font-size:8pt;letter-spacing:.06em;color:#7a1f2b}
+  #slip .sl .nm{font-weight:700;font-size:11pt}#slip .sl .sb{font-size:8.5pt;color:#444}
+  #slip .sl dl{display:grid;grid-template-columns:auto 1fr;gap:1mm 3mm;margin:2mm 0}#slip .sl dt{color:#444}
+  #slip .sl dd{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:11.5pt}
+  #slip .sl p{margin:0;font-size:8pt;color:#333}
+}
 /* Riwayat */
 .log{list-style:none;margin:12px 0 0;padding:0}
 .log li{display:grid;grid-template-columns:128px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--bd);font-size:.88rem}
@@ -434,7 +447,7 @@ nav.tabs button[aria-current="page"]{background:linear-gradient(180deg,#fff,#f8e
 
   <section class="view stack" id="v-akun" aria-label="Kelola akun" hidden>
     <div class="card">
-      <div class="tbar"><h2>Kelola akun</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="linkBtn" type="button">Salin tautan untuk pegawai</button><button class="btn p" id="akunAdd" type="button">Tambah akun</button></div></div>
+      <div class="tbar"><h2>Kelola akun</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="linkBtn" type="button">Salin tautan untuk pegawai</button><button class="btn" id="slipBtn" type="button">Sandi untuk semua</button><button class="btn p" id="akunAdd" type="button">Tambah akun</button></div></div>
       <p class="sub">Username pegawai = NIP. Komisioner memakai akun jabatan. Akun baru dan atur ulang sandi memberi <b>sandi sementara</b> yang wajib diganti saat masuk pertama. Sampaikan langsung ke yang bersangkutan, jangan lewat grup.</p>
       <div class="tools akt"><input class="q" id="aQ" type="search" placeholder="Cari nama atau NIP…" aria-label="Cari akun"></div>
       <p class="count" id="aCnt"></p>
@@ -517,7 +530,7 @@ const ADA_URL=()=>URL_RE.test(cfg().url);
   if(URL_RE.test(u)){S('trkUrl',u);if(u!==L('trkUrlLama',''))S('trkUrlLama',u)}
   history.replaceState(null,'',location.pathname+location.search);})();
 function simpanSesi(token,akun){S('trkToken',token||'');SAYA=akun||null;S('trkAkun',akun?JSON.stringify(akun):'')}
-function keluarLokal(pesan){simpanSesi('',null);DATA=null;muatPada=null;tampilMasuk(pesan||'')}
+function keluarLokal(pesan){SLIP=[];SLIP_CETAK=true;{const b=$('slip');if(b)b.remove();$('slipBtn').textContent='Sandi untuk semua'}simpanSesi('',null);DATA=null;muatPada=null;tampilMasuk(pesan||'')}
 function tampilMasuk(pesan){
   document.body.classList.add('belum-masuk');
   VIEWS.forEach(x=>$('v-'+x).hidden=true);
@@ -1436,6 +1449,54 @@ function resetSandi(x){
     ada?'Atur ulang':'Buat sandi',async()=>{const j=await kirimSheet({aksi:'akunReset',username:x.username});await muatAkun();return ()=>tampilSandi(ada?'Sandi diatur ulang':'Sandi sementara dibuat',x.nama,j.username,j.sandi)},{tanpaNama:true});
 }
 $('akunAdd').onclick=()=>bukaAkun(null);
+// ---- sandi sementara untuk banyak akun + slip cetak (sandi hanya ada di memori halaman ini) ----
+var SLIP=[],SLIP_CETAK=true,SLIP_JALAN=false;
+window.addEventListener('beforeunload',e=>{if(SLIP_JALAN||(SLIP.length&&!SLIP_CETAK)){e.preventDefault();e.returnValue=''}});
+window.addEventListener('afterprint',()=>document.body.classList.remove('on-slip'));
+function cetakSlip(){
+  let b=$('slip');if(!b){b=el('div',{id:'slip'});document.body.append(b)}b.textContent='';
+  SLIP.forEach(x=>b.append(el('div',{class:'sl'},el('h4',null,'DECISION TRACKER · KPU HULU SUNGAI TENGAH'),el('div',{class:'nm'},x.nama),el('div',{class:'sb'},x.subbag||x.peran),
+    el('dl',null,el('dt',null,'Username'),el('dd',null,x.username),el('dt',null,'Sandi'),el('dd',null,x.sandi)),
+    el('p',null,'1. Buka tautan dashboard yang dibagikan Admin. 2. Masuk dengan data di atas. 3. Buat sandi baru Anda sendiri. Sandi ini sementara dan rahasia: jangan difoto atau dibagikan.'))));
+  document.body.classList.add('on-slip');SLIP_CETAK=true;const j=document.title;document.title='Slip sandi Decision Tracker';window.print();document.title=j;
+}
+function bukaSlip(gagal){
+  bukaDialog('Slip sandi siap',[
+    el('p',null,el('b',null,SLIP.length+' sandi sementara dibuat.'),' Cetak sekarang, potong, lalu bagikan langsung ke orangnya.'),
+    gagal?el('p',{class:'info'},gagal):null,
+    el('p',{class:'hint'},'Sandi hanya ada di halaman ini dan hilang bila halaman ditutup atau dimuat ulang. Bila disimpan sebagai PDF, hapus berkasnya setelah dicetak.')
+  ],'Cetak slip',async()=>{cetakSlip();$('slipBtn').textContent='Cetak ulang slip'},{tanpaNama:true,batalTeks:'Tutup'});
+}
+function bukaSandiSemua(){
+  if(SLIP.length){bukaSlip();return}
+  const boleh=AKUN.filter(x=>x.aktif&&x.username!==SAYA.username),baru=boleh.filter(x=>!x.adaSandi),smt=boleh.filter(x=>x.adaSandi&&x.wajibGanti);
+  if(!baru.length&&!smt.length){toast('Semua akun aktif sudah punya sandi sendiri.');return}
+  const ck=el('input',{type:'checkbox',checked:!baru.length}),info=el('p',{class:'hint',role:'status','aria-live':'polite'});
+  const pilih=()=>baru.concat(ck.checked?smt:[]).sort((a,b)=>(a.subbag||'').localeCompare(b.subbag||'','id')||a.nama.localeCompare(b.nama,'id',{numeric:true}));
+  let dl;const segar=()=>{const n=pilih().length;const t=dl.querySelector('.df .p');t.textContent='Buat '+n+' sandi';t.disabled=!n};
+  ck.onchange=()=>segar();
+  dl=bukaDialog('Buat sandi untuk semua',[
+    el('p',null,el('b',null,baru.length?baru.length+' akun aktif belum punya sandi.':'Semua akun aktif sudah punya sandi.'),' Setiap orang mendapat sandi sementara yang berbeda dan wajib menggantinya saat masuk pertama.'),
+    smt.length?el('label',{class:'cek'},ck,'Buat ulang juga '+smt.length+' akun yang masih memakai sandi sementara'):null,
+    smt.length?el('p',{class:'hint'},'Bila dibuat ulang, slip lama mereka tidak berlaku lagi.'):null,
+    el('p',{class:'hint'},'Akun yang sudah punya sandi sendiri tidak diubah. Lakukan di komputer yang tersambung ke printer.'),info
+  ],'Buat sandi',async()=>{
+    const a=pilih();let gagal='';SLIP=[];SLIP_CETAK=false;SLIP_JALAN=true;ck.disabled=true;
+    try{for(const x of a){
+      if(!dl.open){gagal='Dihentikan sebelum selesai.';break}
+      info.textContent='Membuat sandi '+(SLIP.length+1)+' dari '+a.length+'… Jangan tutup halaman ini.';
+      let j=null;for(let k=0;k<2&&!j;k++){try{j=await kirimSheet({aksi:'akunReset',username:x.username})}catch(e){gagal=e.message||String(e);if(k===0)await new Promise(r=>setTimeout(r,1500))}}
+      if(!j)break;gagal='';SLIP.push({nama:x.nama,username:j.username,subbag:x.subbag,peran:x.peran,sandi:j.sandi});
+    }}finally{SLIP_JALAN=false;ck.disabled=false;info.textContent=''}
+    if(!SLIP.length){SLIP_CETAK=true;throw new Error('Belum ada sandi yang dibuat. '+gagal)}
+    await muatAkun();$('slipBtn').textContent='Cetak slip';
+    const ket=gagal?(a.length-SLIP.length)+' akun belum dibuat ('+gagal+'). Cetak slip ini dulu, muat ulang halaman, lalu tekan Sandi untuk semua lagi.':'';
+    if(!dl.open){bukaSlip(ket);return}
+    return ()=>bukaSlip(ket);
+  },{tanpaNama:true,sibuk:'Membuat…'});
+  segar();
+}
+$('slipBtn').onclick=bukaSandiSemua;
 $('aQ').addEventListener('input',renderAkun);
 $('linkBtn').onclick=async()=>{
   const t=location.origin+location.pathname+'#sambung='+encodeURIComponent(cfg().url);
